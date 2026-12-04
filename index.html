@@ -484,13 +484,30 @@ list.appendChild(row);
 });
 }
 
-function play(channel){
-video.src=channel.url;
 
-video.play().catch(()=>{
-document.getElementById("status").textContent=
-"No se pudo iniciar el video. Comprueba el formato y la disponibilidad del enlace.";
-});
+function play(channel) {
+    if (window.AndroidPlayer &&
+        typeof window.AndroidPlayer.play === "function") {
+
+        window.AndroidPlayer.play(
+            channel.url,
+            channel.name
+        );
+
+        document.getElementById("nowPlaying").textContent =
+            "Reproduciendo: " + channel.name;
+
+    } else {
+        const video = document.getElementById("video");
+
+        video.src = channel.url;
+
+        video.play().catch(error => {
+            console.error("Error de reproducción:", error);
+        });
+    }
+}
+
 
 document.getElementById("nowPlaying").textContent=
 "Reproduciendo: "+channel.name;
