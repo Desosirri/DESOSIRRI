@@ -37,10 +37,10 @@ jobs:
           mkdir -p app/src/main/assets
           cp index.html app/src/main/assets/index.html
 
-      - name: Build APK
+          - name: Build APK
         run: gradle assembleDebug
 
-              - name: Verify APK
+      - name: Verify APK
         run: |
           ls -lah app/build/outputs/apk/debug/
 
