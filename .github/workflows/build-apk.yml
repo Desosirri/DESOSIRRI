@@ -40,6 +40,10 @@ jobs:
       - name: Build APK
         run: gradle assembleDebug
 
+              - name: Verify APK
+        run: |
+          ls -lah app/build/outputs/apk/debug/
+
       - name: Save APK
         uses: actions/upload-artifact@v4
         with:
