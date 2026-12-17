@@ -82,8 +82,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 2
-                  versionName '1.1'
+                  versionCode 3
+                  versionName '1.2'
               }
           }
           EOF
@@ -124,11 +124,23 @@ jobs:
 
           import android.app.Activity;
           import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
           import android.graphics.Color;
           import android.graphics.Typeface;
           import android.graphics.drawable.GradientDrawable;
           import android.view.Gravity;
           import android.widget.*;
+          import java.net.URL;
+          import java.net.URLEncoder;
+          import java.net.HttpURLConnection;
+          import java.io.InputStream;
+          import java.io.ByteArrayOutputStream;
+          import java.io.IOException;
+          import java.nio.charset.StandardCharsets;
+          import java.util.concurrent.ExecutorService;
+          import java.util.concurrent.Executors;
+          import org.json.JSONObject;
 
           public class MainActivity extends Activity {
 
@@ -137,9 +149,14 @@ jobs:
 
               EditText server, username, password;
               TextView status;
+              Button connect;
+
+              Handler handler = new Handler(Looper.getMainLooper());
+              ExecutorService executor = Executors.newSingleThreadExecutor();
 
               int dp(float value) {
-                  return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+                  return (int) (value *
+                      getResources().getDisplayMetrics().density + 0.5f);
               }
 
               GradientDrawable background(int color, int radius) {
@@ -191,17 +208,21 @@ jobs:
                   TextView logo = text("DESOSIRRI IPTV", 29);
                   logo.setTypeface(null, Typeface.BOLD);
                   logo.setGravity(Gravity.CENTER);
-                  root.addView(logo, new LinearLayout.LayoutParams(-1, dp(58)));
+                  root.addView(logo,
+                      new LinearLayout.LayoutParams(-1, dp(58)));
 
                   TextView subtitle = text("PREMIUM IPTV PLAYER", 14);
                   subtitle.setGravity(Gravity.CENTER);
-                  root.addView(subtitle, new LinearLayout.LayoutParams(-1, dp(28)));
+                  root.addView(subtitle,
+                      new LinearLayout.LayoutParams(-1, dp(28)));
 
-                  TextView heading = text("Iniciar sesión con Xtream Codes", 19);
+                  TextView heading =
+                      text("Iniciar sesión con Xtream Codes", 19);
                   heading.setTypeface(null, Typeface.BOLD);
                   heading.setGravity(Gravity.CENTER_VERTICAL);
                   heading.setPadding(0, dp(26), 0, dp(16));
-                  root.addView(heading, new LinearLayout.LayoutParams(-1, dp(76)));
+                  root.addView(heading,
+                      new LinearLayout.LayoutParams(-1, dp(76)));
 
                   server = field("URL del servidor (http://...)", false);
                   username = field("Usuario", false);
@@ -211,7 +232,7 @@ jobs:
                   addField(root, username);
                   addField(root, password);
 
-                  Button connect = new Button(this);
+                  connect = new Button(this);
                   connect.setText("CONECTAR");
                   connect.setTextSize(16);
                   connect.setTypeface(null, Typeface.BOLD);
@@ -224,35 +245,17 @@ jobs:
                   bp.topMargin = dp(22);
                   root.addView(connect, bp);
 
-                  status = text("Introduce los datos de tu servicio IPTV.", 14);
+                  status = text(
+                      "Introduce los datos de tu servicio IPTV.", 14);
                   status.setGravity(Gravity.CENTER);
                   status.setPadding(0, dp(18), 0, 0);
                   root.addView(status);
 
-                  connect.setOnClickListener(v -> {
-                      String url = server.getText().toString().trim();
-                      String user = username.getText().toString().trim();
-                      String pass = password.getText().toString();
-
-                      if (url.isEmpty() || user.isEmpty() || pass.isEmpty()) {
-                          status.setText("Completa los tres campos.");
-                          return;
-                      }
-
-                      if (!url.startsWith("http://") &&
-                          !url.startsWith("https://")) {
-                          status.setText("La URL debe comenzar con http:// o https://");
-                          return;
-                      }
-
-                      status.setText("Datos introducidos. La conexión IPTV se incorporará en el siguiente paso.");
-                  });
+                  connect.setOnClickListener(v -> login());
 
                   ScrollView scroll = new ScrollView(this);
                   scroll.setFillViewport(true);
-                  scroll.setBackgroundColor(Color.TRANSPARENT);
                   scroll.addView(root);
-
                   setContentView(scroll);
               }
 
@@ -261,6 +264,129 @@ jobs:
                       new LinearLayout.LayoutParams(-1, dp(58));
                   p.topMargin = dp(12);
                   root.addView(e, p);
+              }
+
+              void login() {
+                  String base = server.getText().toString().trim();
+                  String user = username.getText().toString().trim();
+                  String pass = password.getText().toString();
+
+                  if (base.isEmpty() || user.isEmpty() || pass.isEmpty()) {
+                      status.setText("Completa los tres campos.");
+                      return;
+                  }
+
+                  if (!base.startsWith("http://") &&
+                      !base.startsWith("https://")) {
+                      status.setText(
+                          "La URL debe comenzar con http:// o https://");
+                      return;
+                  }
+
+                  while (base.endsWith("/")) {
+                      base = base.substring(0, base.length() - 1);
+                  }
+
+                  if (base.contains("?") || base.contains("#")) {
+                      status.setText(
+                          "Escribe solamente la dirección del servidor.");
+                      return;
+                  }
+
+                  final String finalBase = base;
+                  final String finalUser = user;
+                  final String finalPass = pass;
+
+                  connect.setEnabled(false);
+                  status.setText("Conectando con el servidor IPTV...");
+
+                  executor.execute(() -> {
+                      String result;
+
+                      try {
+                          String api = finalBase + "/player_api.php"
+                              + "?username=" + URLEncoder.encode(
+                                  finalUser, "UTF-8")
+                              + "&password=" + URLEncoder.encode(
+                                  finalPass, "UTF-8");
+
+                          HttpURLConnection connection =
+                              (HttpURLConnection)
+                                  new URL(api).openConnection();
+
+                          connection.setRequestMethod("GET");
+                          connection.setConnectTimeout(15000);
+                          connection.setReadTimeout(15000);
+                          connection.setRequestProperty(
+                              "Accept", "application/json");
+                          connection.setRequestProperty(
+                              "User-Agent", "DESOSIRRI IPTV");
+
+                          int code = connection.getResponseCode();
+
+                          if (code != 200) {
+                              throw new IOException(
+                                  "El servidor respondió HTTP " + code);
+                          }
+
+                          InputStream input = connection.getInputStream();
+                          ByteArrayOutputStream output =
+                              new ByteArrayOutputStream();
+
+                          byte[] buffer = new byte[4096];
+                          int count;
+                          while ((count = input.read(buffer)) != -1) {
+                              output.write(buffer, 0, count);
+                          }
+
+                          input.close();
+                          connection.disconnect();
+
+                          JSONObject json = new JSONObject(
+                              output.toString("UTF-8"));
+
+                          JSONObject info =
+                              json.optJSONObject("user_info");
+
+                          if (info == null) {
+                              throw new IOException(
+                                  "Respuesta no reconocida del servidor.");
+                          }
+
+                          int auth = info.optInt("auth", 0);
+                          String accountStatus =
+                              info.optString("status", "");
+
+                          if (auth == 1 &&
+                              accountStatus.equalsIgnoreCase("Active")) {
+                              result = "¡Conexión exitosa! Cuenta activa.";
+                          } else if (auth == 1) {
+                              result = "Acceso reconocido. Estado: "
+                                  + accountStatus;
+                          } else {
+                              result = "Usuario o contraseña incorrectos.";
+                          }
+
+                      } catch (java.net.SocketTimeoutException ex) {
+                          result = "El servidor tardó demasiado en responder.";
+                      } catch (Exception ex) {
+                          result = "No se pudo conectar: "
+                              + ex.getMessage();
+                      }
+
+                      final String message = result;
+
+                      handler.post(() -> {
+                          status.setText(message);
+                          connect.setEnabled(true);
+                      });
+                  });
+              }
+
+              @Override
+              protected void onDestroy() {
+                  super.onDestroy();
+                  executor.shutdownNow();
               }
           }
           EOF
