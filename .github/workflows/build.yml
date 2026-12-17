@@ -29,6 +29,11 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
+      - name: Install Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
       - name: Create Android project
         run: |
           mkdir -p app/src/main/java/com/desosirri/iptv
@@ -123,12 +128,10 @@ jobs:
           import android.graphics.Typeface;
           import android.graphics.drawable.GradientDrawable;
           import android.view.Gravity;
-          import android.view.View;
           import android.widget.*;
 
           public class MainActivity extends Activity {
 
-              int blue = Color.rgb(21, 101, 192);
               int red = Color.rgb(229, 57, 53);
               int white = Color.WHITE;
               EditText server, username, password;
@@ -157,11 +160,7 @@ jobs:
                   e.setTextColor(white);
                   e.setPadding(24, 12, 24, 12);
                   e.setBackground(background(0xFF202B40, 18));
-                  if (secret) {
-                      e.setInputType(129);
-                  } else {
-                      e.setInputType(1);
-                  }
+                  e.setInputType(secret ? 129 : 1);
                   return e;
               }
 
@@ -204,7 +203,9 @@ jobs:
                   connect.setText("CONECTAR");
                   connect.setTextColor(white);
                   connect.setBackground(background(red, 22));
-                  LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, 58);
+
+                  LinearLayout.LayoutParams bp =
+                      new LinearLayout.LayoutParams(-1, 58);
                   bp.topMargin = 25;
                   root.addView(connect, bp);
 
@@ -223,7 +224,8 @@ jobs:
                           return;
                       }
 
-                      if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                      if (!url.startsWith("http://") &&
+                          !url.startsWith("https://")) {
                           status.setText("La URL debe comenzar con http:// o https://");
                           return;
                       }
@@ -235,7 +237,8 @@ jobs:
               }
 
               void addField(LinearLayout root, EditText e) {
-                  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 58);
+                  LinearLayout.LayoutParams p =
+                      new LinearLayout.LayoutParams(-1, 58);
                   p.topMargin = 12;
                   root.addView(e, p);
               }
@@ -248,7 +251,13 @@ jobs:
 
       - name: Verify APK
         run: |
-          ls -lh app/build/outputs/apk/debug/app-debug.apk
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          SIZE=$(stat -c%s "$APK")
+          echo "APK size: $SIZE bytes"
+          test "$SIZE" -gt 100000
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          ls -lh "$APK"
 
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
