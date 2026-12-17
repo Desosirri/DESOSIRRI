@@ -82,8 +82,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 1
-                  versionName '1.0'
+                  versionCode 2
+                  versionName '1.1'
               }
           }
           EOF
@@ -134,13 +134,18 @@ jobs:
 
               int red = Color.rgb(229, 57, 53);
               int white = Color.WHITE;
+
               EditText server, username, password;
               TextView status;
+
+              int dp(float value) {
+                  return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+              }
 
               GradientDrawable background(int color, int radius) {
                   GradientDrawable d = new GradientDrawable();
                   d.setColor(color);
-                  d.setCornerRadius(radius);
+                  d.setCornerRadius(dp(radius));
                   return d;
               }
 
@@ -149,6 +154,7 @@ jobs:
                   t.setText(value);
                   t.setTextColor(white);
                   t.setTextSize(size);
+                  t.setIncludeFontPadding(true);
                   return t;
               }
 
@@ -156,10 +162,14 @@ jobs:
                   EditText e = new EditText(this);
                   e.setSingleLine(true);
                   e.setHint(hint);
-                  e.setHintTextColor(Color.LTGRAY);
+                  e.setHintTextColor(0xFFD0D5E0);
                   e.setTextColor(white);
-                  e.setPadding(24, 12, 24, 12);
-                  e.setBackground(background(0xFF202B40, 18));
+                  e.setTextSize(17);
+                  e.setGravity(Gravity.CENTER_VERTICAL);
+                  e.setIncludeFontPadding(true);
+                  e.setPadding(dp(16), dp(8), dp(16), dp(8));
+                  e.setMinHeight(dp(58));
+                  e.setBackground(background(0xFF202B40, 12));
                   e.setInputType(secret ? 129 : 1);
                   return e;
               }
@@ -171,25 +181,27 @@ jobs:
                   LinearLayout root = new LinearLayout(this);
                   root.setOrientation(LinearLayout.VERTICAL);
                   root.setGravity(Gravity.CENTER_HORIZONTAL);
-                  root.setPadding(28, 35, 28, 25);
+                  root.setPadding(dp(20), dp(24), dp(20), dp(24));
+
                   root.setBackground(new GradientDrawable(
                       GradientDrawable.Orientation.TL_BR,
                       new int[]{0xFF0D47A1, 0xFFB71C1C}
                   ));
 
-                  TextView logo = text("DESOSIRRI IPTV", 30);
+                  TextView logo = text("DESOSIRRI IPTV", 29);
                   logo.setTypeface(null, Typeface.BOLD);
                   logo.setGravity(Gravity.CENTER);
-                  root.addView(logo, new LinearLayout.LayoutParams(-1, 90));
+                  root.addView(logo, new LinearLayout.LayoutParams(-1, dp(58)));
 
                   TextView subtitle = text("PREMIUM IPTV PLAYER", 14);
                   subtitle.setGravity(Gravity.CENTER);
-                  root.addView(subtitle);
+                  root.addView(subtitle, new LinearLayout.LayoutParams(-1, dp(28)));
 
                   TextView heading = text("Iniciar sesión con Xtream Codes", 19);
                   heading.setTypeface(null, Typeface.BOLD);
-                  heading.setPadding(0, 45, 0, 20);
-                  root.addView(heading);
+                  heading.setGravity(Gravity.CENTER_VERTICAL);
+                  heading.setPadding(0, dp(26), 0, dp(16));
+                  root.addView(heading, new LinearLayout.LayoutParams(-1, dp(76)));
 
                   server = field("URL del servidor (http://...)", false);
                   username = field("Usuario", false);
@@ -201,17 +213,20 @@ jobs:
 
                   Button connect = new Button(this);
                   connect.setText("CONECTAR");
+                  connect.setTextSize(16);
+                  connect.setTypeface(null, Typeface.BOLD);
+                  connect.setAllCaps(false);
                   connect.setTextColor(white);
-                  connect.setBackground(background(red, 22));
+                  connect.setBackground(background(red, 14));
 
                   LinearLayout.LayoutParams bp =
-                      new LinearLayout.LayoutParams(-1, 58);
-                  bp.topMargin = 25;
+                      new LinearLayout.LayoutParams(-1, dp(56));
+                  bp.topMargin = dp(22);
                   root.addView(connect, bp);
 
                   status = text("Introduce los datos de tu servicio IPTV.", 14);
                   status.setGravity(Gravity.CENTER);
-                  status.setPadding(0, 20, 0, 0);
+                  status.setPadding(0, dp(18), 0, 0);
                   root.addView(status);
 
                   connect.setOnClickListener(v -> {
@@ -233,13 +248,18 @@ jobs:
                       status.setText("Datos introducidos. La conexión IPTV se incorporará en el siguiente paso.");
                   });
 
-                  setContentView(root);
+                  ScrollView scroll = new ScrollView(this);
+                  scroll.setFillViewport(true);
+                  scroll.setBackgroundColor(Color.TRANSPARENT);
+                  scroll.addView(root);
+
+                  setContentView(scroll);
               }
 
               void addField(LinearLayout root, EditText e) {
                   LinearLayout.LayoutParams p =
-                      new LinearLayout.LayoutParams(-1, 58);
-                  p.topMargin = 12;
+                      new LinearLayout.LayoutParams(-1, dp(58));
+                  p.topMargin = dp(12);
                   root.addView(e, p);
               }
           }
