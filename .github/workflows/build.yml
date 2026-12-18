@@ -1,3 +1,4 @@
+
 name: Build DESOSIRRI IPTV
 
 on:
@@ -89,8 +90,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 8
-                  versionName '1.7'
+                  versionCode 9
+                  versionName '1.8'
               }
           }
 
@@ -232,10 +233,17 @@ jobs:
                   root.setBackgroundColor(Color.BLACK);
 
                   ImageView splash = new ImageView(this);
-                  splash.setImageBitmap(
-                      BitmapFactory.decodeStreamFromAsset(
-                          getAssets(), "desosirri_splash.webp")
-                  );
+
+                  try (InputStream input =
+                           getAssets().open("desosirri_splash.webp")) {
+                      splash.setImageBitmap(BitmapFactory.decodeStream(input));
+                  } catch (IOException e) {
+                      Toast.makeText(this,
+                          "No se pudo cargar la imagen de bienvenida: "
+                              + e.getMessage(),
+                          Toast.LENGTH_LONG).show();
+                  }
+
                   splash.setScaleType(ImageView.ScaleType.FIT_CENTER);
                   root.addView(splash, new FrameLayout.LayoutParams(
                       -1, -1
