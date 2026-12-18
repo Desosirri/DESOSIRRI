@@ -82,8 +82,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 3
-                  versionName '1.2'
+                  versionCode 4
+                  versionName '1.3'
               }
           }
           EOF
@@ -266,6 +266,55 @@ jobs:
                   root.addView(e, p);
               }
 
+              String readStream(InputStream input) throws IOException {
+                  if (input == null) return "";
+
+                  ByteArrayOutputStream output =
+                      new ByteArrayOutputStream();
+
+                  byte[] buffer = new byte[4096];
+                  int count;
+                  int total = 0;
+
+                  while ((count = input.read(buffer)) != -1) {
+                      int remaining = 8192 - total;
+                      if (remaining <= 0) break;
+
+                      int amount = Math.min(count, remaining);
+                      output.write(buffer, 0, amount);
+                      total += amount;
+                  }
+
+                  input.close();
+
+                  return output.toString("UTF-8");
+              }
+
+              String cleanMessage(String body) {
+                  if (body == null || body.trim().isEmpty()) {
+                      return "El servidor no envió detalles adicionales.";
+                  }
+
+                  String clean = body
+                      .replaceAll("(?i)<script[^>]*>.*?</script>", " ")
+                      .replaceAll("(?i)<style[^>]*>.*?</style>", " ")
+                      .replaceAll("<[^>]+>", " ")
+                      .replaceAll("&nbsp;", " ")
+                      .replaceAll("&amp;", "&")
+                      .replaceAll("\\s+", " ")
+                      .trim();
+
+                  if (clean.isEmpty()) {
+                      clean = "La respuesta del servidor está vacía o es HTML.";
+                  }
+
+                  if (clean.length() > 350) {
+                      clean = clean.substring(0, 350) + "...";
+                  }
+
+                  return clean;
+              }
+
               void login() {
                   String base = server.getText().toString().trim();
                   String user = username.getText().toString().trim();
@@ -302,6 +351,7 @@ jobs:
 
                   executor.execute(() -> {
                       String result;
+                      HttpURLConnection connection = null;
 
                       try {
                           String api = finalBase + "/player_api.php"
@@ -310,9 +360,8 @@ jobs:
                               + "&password=" + URLEncoder.encode(
                                   finalPass, "UTF-8");
 
-                          HttpURLConnection connection =
-                              (HttpURLConnection)
-                                  new URL(api).openConnection();
+                          connection = (HttpURLConnection)
+                              new URL(api).openConnection();
 
                           connection.setRequestMethod("GET");
                           connection.setConnectTimeout(15000);
@@ -325,32 +374,28 @@ jobs:
                           int code = connection.getResponseCode();
 
                           if (code != 200) {
-                              throw new IOException(
-                                  "El servidor respondió HTTP " + code);
+                              String errorBody = readStream(
+                                  connection.getErrorStream());
+
+                              result = "Error HTTP " + code
+                                  + ". Respuesta del servidor: "
+                                  + cleanMessage(errorBody);
+
+                              throw new IOException(result);
                           }
 
-                          InputStream input = connection.getInputStream();
-                          ByteArrayOutputStream output =
-                              new ByteArrayOutputStream();
+                          String response = readStream(
+                              connection.getInputStream());
 
-                          byte[] buffer = new byte[4096];
-                          int count;
-                          while ((count = input.read(buffer)) != -1) {
-                              output.write(buffer, 0, count);
-                          }
-
-                          input.close();
-                          connection.disconnect();
-
-                          JSONObject json = new JSONObject(
-                              output.toString("UTF-8"));
+                          JSONObject json = new JSONObject(response);
 
                           JSONObject info =
                               json.optJSONObject("user_info");
 
                           if (info == null) {
                               throw new IOException(
-                                  "Respuesta no reconocida del servidor.");
+                                  "El servidor respondió, pero no envió "
+                                  + "los datos Xtream esperados.");
                           }
 
                           int auth = info.optInt("auth", 0);
@@ -372,6 +417,10 @@ jobs:
                       } catch (Exception ex) {
                           result = "No se pudo conectar: "
                               + ex.getMessage();
+                      } finally {
+                          if (connection != null) {
+                              connection.disconnect();
+                          }
                       }
 
                       final String message = result;
