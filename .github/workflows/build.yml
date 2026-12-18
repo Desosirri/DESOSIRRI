@@ -81,9 +81,15 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 6
-                  versionName '1.5'
+                  versionCode 7
+                  versionName '1.6'
               }
+          }
+
+          dependencies {
+              implementation 'androidx.media3:media3-exoplayer:1.5.1'
+              implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
+              implementation 'androidx.media3:media3-ui:1.5.1'
           }
           EOF
 
@@ -131,6 +137,7 @@ jobs:
           import android.view.Gravity;
           import android.view.View;
           import android.widget.*;
+          import android.widget.FrameLayout;
           import java.net.URL;
           import java.net.URLEncoder;
           import java.net.HttpURLConnection;
@@ -142,6 +149,15 @@ jobs:
           import java.util.concurrent.Executors;
           import org.json.JSONObject;
           import org.json.JSONArray;
+          import androidx.media3.common.MediaItem;
+          import androidx.media3.common.PlaybackException;
+          import androidx.media3.common.Player;
+          import androidx.media3.datasource.DefaultDataSource;
+          import androidx.media3.datasource.DefaultHttpDataSource;
+          import androidx.media3.exoplayer.ExoPlayer;
+          import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+          import androidx.media3.ui.AspectRatioFrameLayout;
+          import androidx.media3.ui.PlayerView;
 
           public class MainActivity extends Activity {
 
@@ -165,6 +181,11 @@ jobs:
 
               LinearLayout channelsContainer;
               TextView channelCount;
+              FrameLayout playerContainer;
+              PlayerView playerView;
+              ExoPlayer player;
+              TextView playbackStatus;
+              String currentChannelName = "";
 
               int dp(float value) {
                   return (int) (value *
@@ -248,6 +269,7 @@ jobs:
               }
 
               void showLoginScreen() {
+                  releasePlayer();
                   LinearLayout root = new LinearLayout(this);
                   root.setOrientation(LinearLayout.VERTICAL);
                   root.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -497,6 +519,7 @@ jobs:
               }
 
               void showLiveScreen() {
+                  releasePlayer();
                   LinearLayout root = new LinearLayout(this);
                   root.setOrientation(LinearLayout.VERTICAL);
                   root.setPadding(dp(16), dp(20), dp(16), dp(24));
@@ -509,6 +532,25 @@ jobs:
                   heading.setGravity(Gravity.CENTER);
                   heading.setPadding(0, dp(20), 0, dp(16));
                   root.addView(heading);
+
+                  playerContainer = new FrameLayout(this);
+                  playerContainer.setBackground(background(0xFF080808, 12));
+                  playerView = new PlayerView(this);
+                  playerView.setUseController(true);
+                  playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+                  playerView.setBackgroundColor(Color.BLACK);
+                  playerContainer.addView(playerView,
+                      new FrameLayout.LayoutParams(-1, -1));
+                  LinearLayout.LayoutParams playerParams =
+                      new LinearLayout.LayoutParams(-1, dp(220));
+                  playerParams.bottomMargin = dp(8);
+                  root.addView(playerContainer, playerParams);
+
+                  playbackStatus = text(
+                      "Selecciona un canal para comenzar a reproducir.", 13);
+                  playbackStatus.setGravity(Gravity.CENTER);
+                  playbackStatus.setPadding(0, dp(4), 0, dp(14));
+                  root.addView(playbackStatus);
 
                   channelCount = text(
                       "Canales encontrados: " + liveStreams.size(), 15);
@@ -574,6 +616,115 @@ jobs:
                   renderChannels("");
               }
 
+              String buildStreamUrl(JSONObject stream) throws Exception {
+                  String directSource = stream.optString("direct_source", "").trim();
+                  if (!directSource.isEmpty()) {
+                      return directSource;
+                  }
+
+                  String streamId = stream.optString("stream_id", "").trim();
+                  if (streamId.isEmpty()) {
+                      streamId = stream.optString("num", "").trim();
+                  }
+                  if (streamId.isEmpty()) {
+                      throw new IOException("El servidor no proporcionó el ID del canal.");
+                  }
+
+                  String extension = stream.optString("container_extension", "ts").trim();
+                  if (extension.startsWith(".")) {
+                      extension = extension.substring(1);
+                  }
+                  if (extension.isEmpty() || !extension.matches("[A-Za-z0-9]+")) {
+                      extension = "ts";
+                  }
+
+                  return savedBase + "/live/"
+                      + URLEncoder.encode(savedUser, "UTF-8") + "/"
+                      + URLEncoder.encode(savedPass, "UTF-8") + "/"
+                      + streamId + "." + extension;
+              }
+
+              void playStream(JSONObject stream) {
+                  String name = stream.optString("name", "Canal");
+                  currentChannelName = name;
+                  playbackStatus.setText("Conectando con: " + name + "...");
+
+                  try {
+                      String streamUrl = buildStreamUrl(stream);
+                      if (player == null) {
+                          DefaultHttpDataSource.Factory httpFactory =
+                              new DefaultHttpDataSource.Factory()
+                                  .setUserAgent("DESOSIRRI IPTV")
+                                  .setAllowCrossProtocolRedirects(true)
+                                  .setConnectTimeoutMs(20000)
+                                  .setReadTimeoutMs(30000);
+                          DefaultDataSource.Factory dataSourceFactory =
+                              new DefaultDataSource.Factory(this, httpFactory);
+                          DefaultMediaSourceFactory mediaSourceFactory =
+                              new DefaultMediaSourceFactory(dataSourceFactory);
+
+                          player = new ExoPlayer.Builder(this)
+                              .setMediaSourceFactory(mediaSourceFactory)
+                              .build();
+                          playerView.setPlayer(player);
+                          player.addListener(new Player.Listener() {
+                              @Override
+                              public void onPlaybackStateChanged(int playbackState) {
+                                  if (playbackState == Player.STATE_BUFFERING) {
+                                      playbackStatus.setText(
+                                          "Cargando: " + currentChannelName + "...");
+                                  } else if (playbackState == Player.STATE_READY) {
+                                      playbackStatus.setText(
+                                          "Reproduciendo: " + currentChannelName);
+                                  } else if (playbackState == Player.STATE_ENDED) {
+                                      playbackStatus.setText(
+                                          "La transmisión terminó: " + currentChannelName);
+                                  }
+                              }
+
+                              @Override
+                              public void onPlayerError(PlaybackException error) {
+                                  String detail = error.getMessage();
+                                  if (detail == null || detail.trim().isEmpty()) {
+                                      detail = "El servidor no pudo entregar el video.";
+                                  }
+                                  final String message = detail;
+                                  handler.post(() -> {
+                                      playbackStatus.setText(
+                                          "No se pudo reproducir " + currentChannelName);
+                                      Toast.makeText(MainActivity.this,
+                                          "Error de reproducción: " + message,
+                                          Toast.LENGTH_LONG).show();
+                                  });
+                              }
+                          });
+                      }
+
+                      MediaItem mediaItem = MediaItem.fromUri(streamUrl);
+                      player.setMediaItem(mediaItem);
+                      player.prepare();
+                      player.play();
+
+                  } catch (Exception ex) {
+                      playbackStatus.setText("No se pudo abrir: " + name);
+                      Toast.makeText(this,
+                          "Error al preparar el canal: " + ex.getMessage(),
+                          Toast.LENGTH_LONG).show();
+                  }
+              }
+
+              void releasePlayer() {
+                  if (player != null) {
+                      if (playerView != null) {
+                          playerView.setPlayer(null);
+                      }
+                      player.release();
+                      player = null;
+                  }
+                  playerView = null;
+                  playerContainer = null;
+              }
+
               void renderChannels(String categoryId) {
                   channelsContainer.removeAllViews();
 
@@ -603,12 +754,7 @@ jobs:
 
                       channelsContainer.addView(channel, p);
 
-                      channel.setOnClickListener(v ->
-                          Toast.makeText(this,
-                              "Canal seleccionado: " + name
-                              + ". La reproducción se agregará "
-                              + "en la siguiente etapa.",
-                              Toast.LENGTH_LONG).show());
+                      channel.setOnClickListener(v -> playStream(stream));
 
                       shown++;
                   }
@@ -627,6 +773,7 @@ jobs:
 
               @Override
               protected void onDestroy() {
+                  releasePlayer();
                   super.onDestroy();
                   executor.shutdownNow();
               }
