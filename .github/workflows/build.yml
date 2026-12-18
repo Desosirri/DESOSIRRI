@@ -37,6 +37,14 @@ jobs:
         run: |
           mkdir -p app/src/main/java/com/desosirri/iptv
           mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/assets
+
+          if [ ! -f desosirri_splash.webp ]; then
+            echo "ERROR: No se encontró desosirri_splash.webp en la raíz del repositorio."
+            exit 1
+          fi
+
+          cp desosirri_splash.webp app/src/main/assets/desosirri_splash.webp
 
           cat > settings.gradle <<'EOF'
           pluginManagement {
@@ -81,8 +89,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 7
-                  versionName '1.6'
+                  versionCode 8
+                  versionName '1.7'
               }
           }
 
@@ -134,6 +142,7 @@ jobs:
           import android.graphics.Color;
           import android.graphics.Typeface;
           import android.graphics.drawable.GradientDrawable;
+          import android.graphics.BitmapFactory;
           import android.view.Gravity;
           import android.view.View;
           import android.widget.*;
@@ -215,6 +224,42 @@ jobs:
                   );
               }
 
+              void showSplashScreen() {
+                  getWindow().setStatusBarColor(Color.BLACK);
+                  getWindow().setNavigationBarColor(Color.BLACK);
+
+                  FrameLayout root = new FrameLayout(this);
+                  root.setBackgroundColor(Color.BLACK);
+
+                  ImageView splash = new ImageView(this);
+                  splash.setImageBitmap(
+                      BitmapFactory.decodeStreamFromAsset(
+                          getAssets(), "desosirri_splash.webp")
+                  );
+                  splash.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                  root.addView(splash, new FrameLayout.LayoutParams(
+                      -1, -1
+                  ));
+
+                  ProgressBar progress = new ProgressBar(
+                      this, null, android.R.attr.progressBarStyleHorizontal);
+                  progress.setIndeterminate(true);
+
+                  FrameLayout.LayoutParams progressParams =
+                      new FrameLayout.LayoutParams(
+                          dp(180), dp(5), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                  progressParams.bottomMargin = dp(35);
+                  root.addView(progress, progressParams);
+
+                  setContentView(root);
+
+                  handler.postDelayed(() -> {
+                      if (!isFinishing()) {
+                          showLoginScreen();
+                      }
+                  }, 3000);
+              }
+
               void addTitle(LinearLayout root) {
                   TextView logo = text("DESOSIRRI IPTV", 29);
                   logo.setTypeface(null, Typeface.BOLD);
@@ -265,11 +310,14 @@ jobs:
               @Override
               public void onCreate(Bundle state) {
                   super.onCreate(state);
-                  showLoginScreen();
+                  showSplashScreen();
               }
 
               void showLoginScreen() {
                   releasePlayer();
+                  getWindow().setStatusBarColor(0xFF0D47A1);
+                  getWindow().setNavigationBarColor(0xFF0D47A1);
+
                   LinearLayout root = new LinearLayout(this);
                   root.setOrientation(LinearLayout.VERTICAL);
                   root.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -773,6 +821,7 @@ jobs:
 
               @Override
               protected void onDestroy() {
+                  handler.removeCallbacksAndMessages(null);
                   releasePlayer();
                   super.onDestroy();
                   executor.shutdownNow();
