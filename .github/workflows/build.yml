@@ -1,4 +1,5 @@
-name: Build DESOSIRRI IPTV
+
+name: Build DESOSIRRI IPTV 2.0
 
 on:
   workflow_dispatch:
@@ -89,8 +90,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 10
-                  versionName '1.9'
+                  versionCode 11
+                  versionName '2.0'
               }
           }
 
@@ -126,9 +127,9 @@ jobs:
           <resources>
               <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
                   <item name="android:fontFamily">sans</item>
-                  <item name="android:colorAccent">#E53935</item>
-                  <item name="android:statusBarColor">#0D47A1</item>
-                  <item name="android:navigationBarColor">#0D47A1</item>
+                  <item name="android:colorAccent">#8655FF</item>
+                  <item name="android:statusBarColor">#100B1D</item>
+                  <item name="android:navigationBarColor">#100B1D</item>
                   <item name="android:windowLightStatusBar">false</item>
               </style>
           </resources>
@@ -169,11 +170,15 @@ jobs:
 
               final int RED = Color.rgb(229,57,53);
               final int BLUE = Color.rgb(13,71,161);
+              final int PURPLE = Color.rgb(134,85,255);
+              final int BG = Color.rgb(16,11,29);
+              final int PANEL = Color.rgb(27,20,41);
               final int WHITE = Color.WHITE;
               final String KEY_ALIAS = "DESOSIRRI_PLAYLIST_KEY";
 
               Handler handler = new Handler(Looper.getMainLooper());
               ExecutorService executor = Executors.newSingleThreadExecutor();
+              ExecutorService imageExecutor = Executors.newFixedThreadPool(4);
 
               String base = "";
               String user = "";
@@ -182,6 +187,7 @@ jobs:
               String currentCategory = "";
               String currentName = "";
               String currentAccount = "";
+              String searchText = "";
 
               ArrayList<JSONObject> liveStreams = new ArrayList<>();
               ArrayList<JSONObject> vodStreams = new ArrayList<>();
@@ -195,6 +201,7 @@ jobs:
               EditText serverInput;
               EditText userInput;
               EditText passInput;
+              EditText searchInput;
               PlayerView playerView;
               ExoPlayer player;
 
@@ -250,8 +257,8 @@ jobs:
               @Override
               public void onCreate(Bundle b) {
                   super.onCreate(b);
-                  getWindow().setStatusBarColor(BLUE);
-                  getWindow().setNavigationBarColor(BLUE);
+                  getWindow().setStatusBarColor(BG);
+                  getWindow().setNavigationBarColor(BG);
                   showSplash();
               }
 
@@ -263,6 +270,12 @@ jobs:
                   GradientDrawable d = new GradientDrawable();
                   d.setColor(color);
                   d.setCornerRadius(dp(radius));
+                  return d;
+              }
+
+              GradientDrawable outlined(int color, int stroke, int radius) {
+                  GradientDrawable d = shape(color, radius);
+                  d.setStroke(dp(1), stroke);
                   return d;
               }
 
@@ -279,8 +292,9 @@ jobs:
                   Button b = new Button(this);
                   b.setText(s);
                   b.setTextColor(WHITE);
+                  b.setTextSize(14);
                   b.setAllCaps(false);
-                  b.setBackground(shape(RED, 12));
+                  b.setBackground(shape(PURPLE, 14));
                   return b;
               }
 
@@ -291,22 +305,39 @@ jobs:
                   e.setTextColor(WHITE);
                   e.setHintTextColor(0xffaaa1ba);
                   e.setPadding(dp(14), dp(10), dp(14), dp(10));
-                  e.setBackground(shape(0xff29213b, 10));
+                  e.setBackground(shape(PANEL, 12));
                   if (secret) e.setInputType(129);
                   return e;
+              }
+
+              LinearLayout.LayoutParams match(int h) {
+                  return new LinearLayout.LayoutParams(-1, h);
               }
 
               void baseScreen() {
                   root = new LinearLayout(this);
                   root.setOrientation(LinearLayout.VERTICAL);
-                  root.setPadding(dp(16), dp(12), dp(16), dp(16));
-                  root.setBackgroundColor(0xff100b1d);
+                  root.setPadding(dp(16), dp(12), dp(16), dp(12));
+                  root.setBackgroundColor(BG);
                   setContentView(root);
+              }
+
+              void addField(EditText e) {
+                  LinearLayout.LayoutParams lp = match(dp(52));
+                  lp.topMargin = dp(9);
+                  root.addView(e, lp);
+              }
+
+              void hideKeyboard() {
+                  try {
+                      ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE))
+                          .hideSoftInputFromWindow(root.getWindowToken(), 0);
+                  } catch (Exception ignored) {}
               }
 
               void showSplash() {
                   FrameLayout frame = new FrameLayout(this);
-                  frame.setBackgroundColor(0xff100b1d);
+                  frame.setBackgroundColor(BG);
 
                   ImageView image = new ImageView(this);
                   try {
@@ -324,20 +355,28 @@ jobs:
                   frame.addView(progress, pp);
 
                   setContentView(frame);
-                  handler.postDelayed(this::showLogin, 3000);
+                  handler.postDelayed(this::showLogin, 2500);
               }
 
               void showLogin() {
+                  releasePlayer();
                   baseScreen();
 
-                  TextView title = label("DESOSIRRI IPTV", 27);
+                  TextView title = label("DESOSIRRI", 30);
                   title.setTypeface(null, 1);
                   title.setGravity(Gravity.CENTER);
                   root.addView(title);
 
-                  TextView sub = label("Iniciar sesión con Xtream Codes", 17);
+                  TextView sub = label("PREMIUM IPTV PLAYER  •  VERSION 2.0", 12);
+                  sub.setTextColor(0xffb9a7ee);
                   sub.setGravity(Gravity.CENTER);
                   root.addView(sub);
+
+                  TextView heading = label("Iniciar sesión con Xtream Codes", 17);
+                  heading.setGravity(Gravity.CENTER);
+                  LinearLayout.LayoutParams hp = match(dp(55));
+                  hp.topMargin = dp(18);
+                  root.addView(heading, hp);
 
                   serverInput = field("URL del servidor (http://...)", false);
                   userInput = field("Usuario", false);
@@ -347,10 +386,12 @@ jobs:
                   addField(userInput);
                   addField(passInput);
 
-                  Button connect = btn("Conectar");
-                  root.addView(connect, match(dp(52)));
+                  Button connect = btn("CONECTAR");
+                  LinearLayout.LayoutParams cp = match(dp(52));
+                  cp.topMargin = dp(16);
+                  root.addView(connect, cp);
 
-                  status = label("", 14);
+                  status = label("", 13);
                   root.addView(status);
 
                   connect.setOnClickListener(v -> {
@@ -371,28 +412,18 @@ jobs:
                       login(connect);
                   });
 
-                  Button playlists = btn("Mis Playlists");
-                  LinearLayout.LayoutParams lp = match(dp(50));
+                  Button playlists = btn("MIS PLAYLISTS");
+                  LinearLayout.LayoutParams lp = match(dp(48));
                   lp.topMargin = dp(10);
                   root.addView(playlists, lp);
                   playlists.setOnClickListener(v -> showPlaylists());
-              }
 
-              void addField(EditText e) {
-                  LinearLayout.LayoutParams lp = match(dp(52));
-                  lp.topMargin = dp(9);
-                  root.addView(e, lp);
-              }
-
-              LinearLayout.LayoutParams match(int h) {
-                  return new LinearLayout.LayoutParams(-1, h);
-              }
-
-              void hideKeyboard() {
-                  try {
-                      ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE))
-                          .hideSoftInputFromWindow(root.getWindowToken(), 0);
-                  } catch (Exception ignored) {}
+                  TextView footer = label("Tu entretenimiento, a tu manera.", 12);
+                  footer.setGravity(Gravity.CENTER);
+                  footer.setTextColor(0xffaaa1ba);
+                  LinearLayout.LayoutParams fp = match(dp(40));
+                  fp.topMargin = dp(12);
+                  root.addView(footer, fp);
               }
 
               JSONObject request(String action) throws Exception {
@@ -441,6 +472,7 @@ jobs:
                   c.setConnectTimeout(20000);
                   c.setReadTimeout(30000);
                   c.setRequestProperty("User-Agent", "DESOSIRRI IPTV");
+                  c.setRequestProperty("Accept", "application/json");
 
                   int code = c.getResponseCode();
                   InputStream in = code >= 200 && code < 300
@@ -510,71 +542,120 @@ jobs:
                   return result;
               }
 
+              void addSectionButton(String title, String subtitle,
+                                    String emoji, String section, int accent) {
+                  LinearLayout card = new LinearLayout(this);
+                  card.setOrientation(LinearLayout.VERTICAL);
+                  card.setPadding(dp(16), dp(13), dp(16), dp(13));
+                  card.setBackground(outlined(PANEL, accent, 16));
+
+                  TextView icon = label(emoji + "   " + title, 21);
+                  icon.setTypeface(null, 1);
+                  card.addView(icon);
+
+                  TextView detail = label(subtitle, 12);
+                  detail.setTextColor(0xffb8aecb);
+                  card.addView(detail);
+
+                  LinearLayout.LayoutParams lp = match(dp(82));
+                  lp.topMargin = dp(10);
+                  root.addView(card, lp);
+
+                  card.setOnClickListener(v -> openSection(section));
+              }
+
               void showHome() {
                   releasePlayer();
                   baseScreen();
 
-                  TextView title = label("DESOSIRRI IPTV", 24);
+                  TextView title = label("DESOSIRRI", 27);
                   title.setTypeface(null, 1);
                   title.setGravity(Gravity.CENTER);
                   root.addView(title);
 
+                  TextView sub = label("PREMIUM IPTV PLAYER", 11);
+                  sub.setTextColor(0xffb9a7ee);
+                  sub.setGravity(Gravity.CENTER);
+                  root.addView(sub);
+
                   TextView welcome = label("Bienvenido · " + currentAccount, 13);
                   welcome.setGravity(Gravity.CENTER);
-                  root.addView(welcome);
+                  welcome.setTextColor(0xffc8bfd8);
+                  LinearLayout.LayoutParams wp = match(dp(38));
+                  root.addView(welcome, wp);
 
-                  String[] bigNames = {"LIVE TV", "MOVIES", "SERIES"};
-                  String[] bigSections = {"live", "vod", "series"};
+                  ScrollView scroll = new ScrollView(this);
+                  LinearLayout content = new LinearLayout(this);
+                  content.setOrientation(LinearLayout.VERTICAL);
+                  scroll.addView(content);
 
-                  for (int i=0; i<bigNames.length; i++) {
-                      final String section = bigSections[i];
-                      Button b = btn(bigNames[i]);
-                      LinearLayout.LayoutParams lp = match(dp(58));
-                      lp.topMargin = dp(10);
-                      root.addView(b, lp);
-                      b.setOnClickListener(v -> openSection(section));
-                  }
+                  root.addView(scroll, new LinearLayout.LayoutParams(-1,0,1));
 
-                  LinearLayout small = new LinearLayout(this);
-                  small.setOrientation(LinearLayout.HORIZONTAL);
+                  addHomeCard(content, "📺   LIVE TV",
+                      liveStreams.size() + " canales disponibles", "live", BLUE);
 
-                  String[] names = {"Catch Up", "Settings", "Playlists"};
+                  addHomeCard(content, "🎬   MOVIES",
+                      vodStreams.size() + " películas disponibles", "vod", RED);
 
-                  for (String name : names) {
-                      Button b = btn(name);
-                      b.setTextSize(11);
-                      LinearLayout.LayoutParams lp =
-                          new LinearLayout.LayoutParams(0,dp(48),1);
-                      lp.setMargins(dp(2),dp(12),dp(2),0);
-                      small.addView(b,lp);
+                  addHomeCard(content, "📚   SERIES",
+                      seriesStreams.size() + " series disponibles", "series", PURPLE);
 
-                      b.setOnClickListener(v -> {
-                          if (name.equals("Catch Up")) showCatchUp();
-                          if (name.equals("Settings")) showSettings();
-                          if (name.equals("Playlists")) showPlaylists();
-                      });
-                  }
+                  LinearLayout bottom = new LinearLayout(this);
+                  bottom.setOrientation(LinearLayout.HORIZONTAL);
+                  bottom.setGravity(Gravity.CENTER);
 
-                  root.addView(small);
+                  addBottomButton(bottom, "Catch Up", () -> showCatchUp());
+                  addBottomButton(bottom, "Settings", () -> showSettings());
+                  addBottomButton(bottom, "Playlists", () -> showPlaylists());
 
-                  TextView totals = label(
-                      "Live: " + liveStreams.size()
-                      + "   Movies: " + vodStreams.size()
-                      + "   Series: " + seriesStreams.size(), 13);
-                  totals.setGravity(Gravity.CENTER);
+                  LinearLayout.LayoutParams bp = match(dp(50));
+                  bp.topMargin = dp(8);
+                  root.addView(bottom, bp);
 
-                  LinearLayout.LayoutParams tp = match(dp(42));
-                  tp.topMargin = dp(10);
-                  root.addView(totals,tp);
-
-                  Button logout = btn("Cerrar sesión");
-                  root.addView(logout,match(dp(46)));
+                  TextView logout = label("Cerrar sesión", 12);
+                  logout.setGravity(Gravity.CENTER);
+                  logout.setTextColor(0xffb9a7ee);
+                  root.addView(logout, match(dp(32)));
                   logout.setOnClickListener(v -> showLogin());
+              }
+
+              void addHomeCard(LinearLayout parent, String title,
+                               String subtitle, String section, int accent) {
+                  LinearLayout card = new LinearLayout(this);
+                  card.setOrientation(LinearLayout.VERTICAL);
+                  card.setPadding(dp(17),dp(13),dp(17),dp(13));
+                  card.setBackground(outlined(PANEL,accent,16));
+
+                  TextView heading = label(title,20);
+                  heading.setTypeface(null,1);
+                  card.addView(heading);
+
+                  TextView detail = label(subtitle,12);
+                  detail.setTextColor(0xffb9aecb);
+                  card.addView(detail);
+
+                  LinearLayout.LayoutParams lp = match(dp(78));
+                  lp.topMargin = dp(9);
+                  parent.addView(card,lp);
+                  card.setOnClickListener(v -> openSection(section));
+              }
+
+              void addBottomButton(LinearLayout parent, String text, Runnable action) {
+                  TextView b = label(text,11);
+                  b.setGravity(Gravity.CENTER);
+                  b.setBackground(shape(PANEL,12));
+
+                  LinearLayout.LayoutParams lp =
+                      new LinearLayout.LayoutParams(0,-1,1);
+                  lp.setMargins(dp(3),0,dp(3),0);
+                  parent.addView(b,lp);
+                  b.setOnClickListener(v -> action.run());
               }
 
               void openSection(String section) {
                   currentSection = section;
                   currentCategory = "";
+                  searchText = "";
 
                   executor.execute(() -> {
                       try {
@@ -609,6 +690,7 @@ jobs:
                       : currentSection.equals("vod") ? "MOVIES" : "SERIES";
 
                   TextView title = label(heading,24);
+                  title.setTypeface(null,1);
                   title.setGravity(Gravity.CENTER);
                   root.addView(title);
 
@@ -623,7 +705,7 @@ jobs:
                       this, android.R.layout.simple_spinner_dropdown_item, names);
 
                   spinner.setAdapter(adapter);
-                  root.addView(spinner,match(dp(48)));
+                  root.addView(spinner,match(dp(46)));
 
                   spinner.setOnItemSelectedListener(
                       new android.widget.AdapterView.OnItemSelectedListener() {
@@ -639,8 +721,23 @@ jobs:
                           }
                       });
 
-                  count = label("",14);
-                  root.addView(count);
+                  searchInput = field("Buscar canales, películas o series...", false);
+                  LinearLayout.LayoutParams sp = match(dp(46));
+                  sp.topMargin = dp(7);
+                  root.addView(searchInput,sp);
+
+                  searchInput.addTextChangedListener(new TextWatcher() {
+                      public void beforeTextChanged(CharSequence s,int st,int c,int a) {}
+                      public void onTextChanged(CharSequence s,int st,int before,int count) {
+                          searchText = s.toString().toLowerCase(Locale.ROOT);
+                          renderItems();
+                      }
+                      public void afterTextChanged(Editable e) {}
+                  });
+
+                  count = label("",13);
+                  LinearLayout.LayoutParams cp = match(dp(34));
+                  root.addView(count,cp);
 
                   ScrollView scroll = new ScrollView(this);
                   listArea = new LinearLayout(this);
@@ -649,13 +746,15 @@ jobs:
                   root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 
                   playerView = new PlayerView(this);
-                  playerView.setLayoutParams(match(dp(210)));
+                  playerView.setLayoutParams(match(dp(205)));
                   playerView.setUseController(true);
                   playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
                   root.addView(playerView);
 
-                  Button back = btn("Volver al menú");
-                  root.addView(back,match(dp(48)));
+                  Button back = btn("VOLVER AL MENÚ");
+                  LinearLayout.LayoutParams backLp = match(dp(44));
+                  backLp.topMargin = dp(7);
+                  root.addView(back,backLp);
                   back.setOnClickListener(v -> showHome());
 
                   renderItems();
@@ -667,41 +766,188 @@ jobs:
                   return seriesStreams;
               }
 
+              String posterUrl(JSONObject item) {
+                  String url = "";
+
+                  if (currentSection.equals("vod")) {
+                      url = item.optString("stream_icon","");
+                  } else if (currentSection.equals("series")) {
+                      url = item.optString("cover","");
+                      if (url.isEmpty()) url = item.optString("cover_big","");
+                      if (url.isEmpty()) url = item.optString("stream_icon","");
+                  }
+
+                  if (url.equals("null")) return "";
+                  return url;
+              }
+
               void renderItems() {
                   if (listArea == null) return;
 
                   listArea.removeAllViews();
-                  ArrayList<JSONObject> items = currentItems();
-                  int shown = 0;
 
-                  for (JSONObject item : items) {
+                  ArrayList<JSONObject> visible = new ArrayList<>();
+
+                  for (JSONObject item : currentItems()) {
                       String cat = item.optString("category_id", "");
+                      String name = item.optString("name", "Contenido");
 
                       if (!currentCategory.isEmpty() && !currentCategory.equals(cat))
                           continue;
 
-                      shown++;
+                      if (!name.toLowerCase(Locale.ROOT).contains(searchText))
+                          continue;
 
-                      String name = item.optString("name", "Contenido");
-                      TextView row = label("▶  " + name,16);
-                      row.setPadding(dp(12),dp(12),dp(8),dp(12));
-                      row.setBackground(shape(0xff1b1429,10));
-
-                      LinearLayout.LayoutParams lp = match(dp(50));
-                      lp.topMargin = dp(5);
-                      listArea.addView(row,lp);
-
-                      row.setOnClickListener(v -> {
-                          if (currentSection.equals("series")) {
-                              showSeriesInfo(item);
-                          } else {
-                              playItem(item);
-                          }
-                      });
+                      visible.add(item);
                   }
 
                   if (count != null)
-                      count.setText("Elementos encontrados: " + shown);
+                      count.setText("  " + visible.size() + " elementos encontrados");
+
+                  if (visible.isEmpty()) {
+                      TextView empty = label("No hay contenido para mostrar.",15);
+                      empty.setGravity(Gravity.CENTER);
+                      listArea.addView(empty,match(dp(90)));
+                      return;
+                  }
+
+                  if (currentSection.equals("live")) {
+                      for (JSONObject item : visible) addLiveRow(item);
+                  } else {
+                      addPosterGrid(visible);
+                  }
+              }
+
+              void addLiveRow(JSONObject item) {
+                  String name = item.optString("name","Canal");
+
+                  LinearLayout row = new LinearLayout(this);
+                  row.setGravity(Gravity.CENTER_VERTICAL);
+                  row.setPadding(dp(12),dp(8),dp(12),dp(8));
+                  row.setBackground(shape(PANEL,12));
+
+                  TextView icon = label("▶",19);
+                  icon.setTextColor(0xffa889ff);
+                  row.addView(icon,new LinearLayout.LayoutParams(dp(35),-1));
+
+                  TextView title = label(name,14);
+                  title.setMaxLines(2);
+                  row.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+
+                  TextView play = label("VER",11);
+                  play.setTextColor(0xffa889ff);
+                  row.addView(play);
+
+                  LinearLayout.LayoutParams lp = match(dp(57));
+                  lp.bottomMargin = dp(6);
+                  listArea.addView(row,lp);
+
+                  row.setOnClickListener(v -> playItem(item));
+              }
+
+              void addPosterGrid(ArrayList<JSONObject> items) {
+                  LinearLayout line = null;
+                  int column = 0;
+
+                  for (JSONObject item : items) {
+                      if (column == 0) {
+                          line = new LinearLayout(this);
+                          line.setOrientation(LinearLayout.HORIZONTAL);
+                          LinearLayout.LayoutParams rowLp = match(-2);
+                          rowLp.bottomMargin = dp(10);
+                          listArea.addView(line,rowLp);
+                      }
+
+                      LinearLayout card = createPosterCard(item);
+                      LinearLayout.LayoutParams cardLp =
+                          new LinearLayout.LayoutParams(0,-2,1);
+                      cardLp.setMargins(dp(3),dp(2),dp(3),dp(2));
+                      line.addView(card,cardLp);
+
+                      column++;
+
+                      if (column == 2) column = 0;
+                  }
+
+                  if (column == 1 && line != null) {
+                      View spacer = new View(this);
+                      line.addView(spacer,new LinearLayout.LayoutParams(0,dp(1),1));
+                  }
+              }
+
+              LinearLayout createPosterCard(JSONObject item) {
+                  LinearLayout card = new LinearLayout(this);
+                  card.setOrientation(LinearLayout.VERTICAL);
+                  card.setPadding(dp(6),dp(6),dp(6),dp(8));
+                  card.setBackground(outlined(PANEL,0xff33264d,12));
+
+                  ImageView poster = new ImageView(this);
+                  poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                  poster.setBackground(shape(0xff302541,8));
+
+                  LinearLayout.LayoutParams imageLp =
+                      new LinearLayout.LayoutParams(-1,dp(185));
+                  card.addView(poster,imageLp);
+
+                  String url = posterUrl(item);
+                  if (!url.isEmpty()) loadPoster(poster,url);
+                  else poster.setImageResource(android.R.drawable.ic_menu_gallery);
+
+                  TextView name = label(item.optString("name","Contenido"),12);
+                  name.setTypeface(null,1);
+                  name.setMaxLines(2);
+                  name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+
+                  LinearLayout.LayoutParams nameLp = match(dp(42));
+                  nameLp.topMargin = dp(5);
+                  card.addView(name,nameLp);
+
+                  TextView action = label(
+                      currentSection.equals("series") ? "VER EPISODIOS" : "REPRODUCIR",10);
+                  action.setTextColor(0xffb9a7ee);
+                  card.addView(action);
+
+                  card.setOnClickListener(v -> {
+                      if (currentSection.equals("series")) showSeriesInfo(item);
+                      else playItem(item);
+                  });
+
+                  return card;
+              }
+
+              void loadPoster(ImageView view, String imageUrl) {
+                  view.setTag(imageUrl);
+
+                  imageExecutor.execute(() -> {
+                      HttpURLConnection connection = null;
+
+                      try {
+                          URL url = new URL(imageUrl);
+                          connection = (HttpURLConnection)url.openConnection();
+                          connection.setConnectTimeout(10000);
+                          connection.setReadTimeout(15000);
+                          connection.setRequestProperty("User-Agent","DESOSIRRI IPTV");
+                          connection.connect();
+
+                          if (connection.getResponseCode() != 200)
+                              throw new Exception("Imagen no disponible");
+
+                          Bitmap bitmap;
+                          try (InputStream in = connection.getInputStream()) {
+                              bitmap = BitmapFactory.decodeStream(in);
+                          }
+
+                          if (bitmap != null) {
+                              handler.post(() -> {
+                                  if (imageUrl.equals(view.getTag()))
+                                      view.setImageBitmap(bitmap);
+                              });
+                          }
+                      } catch (Exception ignored) {
+                      } finally {
+                          if (connection != null) connection.disconnect();
+                      }
+                  });
               }
 
               void showSeriesInfo(JSONObject item) {
@@ -713,7 +959,8 @@ jobs:
                           String url = base + "/player_api.php?username="
                               + URLEncoder.encode(user,"UTF-8")
                               + "&password=" + URLEncoder.encode(pass,"UTF-8")
-                              + "&action=get_series_info&series_id=" + id;
+                              + "&action=get_series_info&series_id="
+                              + URLEncoder.encode(id,"UTF-8");
 
                           HttpURLConnection c =
                               (HttpURLConnection)new URL(url).openConnection();
@@ -817,7 +1064,7 @@ jobs:
                           .setMediaSourceFactory(new DefaultMediaSourceFactory(data))
                           .build();
 
-                      playerView.setPlayer(player);
+                      if (playerView != null) playerView.setPlayer(player);
 
                       MediaItem media = MediaItem.fromUri(Uri.parse(url));
                       player.setMediaItem(media);
@@ -862,9 +1109,10 @@ jobs:
               void showSettings() {
                   new AlertDialog.Builder(this)
                       .setTitle("Settings")
-                      .setMessage("DESOSIRRI IPTV 1.9\n\n"
+                      .setMessage("DESOSIRRI IPTV 2.0\n\n"
                           + "Reproductor integrado\n"
                           + "Cuentas guardadas cifradas\n"
+                          + "Portadas de películas y series cuando el servidor las proporciona\n"
                           + "Servidor: " + base)
                       .setPositiveButton("Aceptar",null)
                       .show();
@@ -1038,6 +1286,7 @@ jobs:
                   handler.removeCallbacksAndMessages(null);
                   releasePlayer();
                   executor.shutdownNow();
+                  imageExecutor.shutdownNow();
                   super.onDestroy();
               }
           }
