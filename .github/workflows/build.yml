@@ -130,7 +130,6 @@ jobs:
                   <item name="android:statusBarColor">#0D47A1</item>
                   <item name="android:navigationBarColor">#0D47A1</item>
                   <item name="android:windowLightStatusBar">false</item>
-                  <item name="android:windowActionModeOverlay">true</item>
               </style>
           </resources>
           EOF
@@ -143,6 +142,7 @@ jobs:
           import android.graphics.*;
           import android.graphics.drawable.*;
           import android.content.*;
+          import android.net.Uri;
           import android.view.*;
           import android.view.inputmethod.InputMethodManager;
           import android.widget.*;
@@ -189,7 +189,6 @@ jobs:
               ArrayList<JSONObject> categories = new ArrayList<>();
 
               LinearLayout root;
-              LinearLayout content;
               LinearLayout listArea;
               TextView status;
               TextView count;
@@ -203,6 +202,7 @@ jobs:
                   KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
                   ks.load(null);
                   SecretKey key;
+
                   if (ks.containsAlias(KEY_ALIAS)) {
                       key = (SecretKey) ks.getKey(KEY_ALIAS, null);
                   } else {
@@ -217,13 +217,18 @@ jobs:
                           .build());
                       key = kg.generateKey();
                   }
+
                   Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
                   cipher.init(Cipher.ENCRYPT_MODE, key);
-                  byte[] encrypted = cipher.doFinal(value.getBytes(StandardCharsets.UTF_8));
+
+                  byte[] encrypted = cipher.doFinal(
+                      value.getBytes(StandardCharsets.UTF_8));
                   byte[] iv = cipher.getIV();
+
                   byte[] combined = new byte[iv.length + encrypted.length];
                   System.arraycopy(iv, 0, combined, 0, iv.length);
                   System.arraycopy(encrypted, 0, combined, iv.length, encrypted.length);
+
                   return Base64.encodeToString(combined, Base64.NO_WRAP);
               }
 
@@ -231,11 +236,14 @@ jobs:
                   byte[] combined = Base64.decode(value, Base64.NO_WRAP);
                   byte[] iv = Arrays.copyOfRange(combined, 0, 12);
                   byte[] encrypted = Arrays.copyOfRange(combined, 12, combined.length);
+
                   KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
                   ks.load(null);
                   SecretKey key = (SecretKey) ks.getKey(KEY_ALIAS, null);
+
                   Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
                   cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
+
                   return new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8);
               }
 
@@ -299,51 +307,63 @@ jobs:
               void showSplash() {
                   FrameLayout frame = new FrameLayout(this);
                   frame.setBackgroundColor(0xff100b1d);
+
                   ImageView image = new ImageView(this);
                   try {
                       image.setImageBitmap(BitmapFactory.decodeStream(
                           getAssets().open("desosirri_splash.webp")));
                   } catch (Exception ignored) {}
+
                   image.setScaleType(ImageView.ScaleType.FIT_CENTER);
                   frame.addView(image, new FrameLayout.LayoutParams(-1,-1));
+
                   ProgressBar progress = new ProgressBar(this);
                   FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(
                       dp(48), dp(48), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
                   pp.bottomMargin = dp(35);
                   frame.addView(progress, pp);
+
                   setContentView(frame);
                   handler.postDelayed(this::showLogin, 3000);
               }
 
               void showLogin() {
                   baseScreen();
+
                   TextView title = label("DESOSIRRI IPTV", 27);
                   title.setTypeface(null, 1);
                   title.setGravity(Gravity.CENTER);
                   root.addView(title);
+
                   TextView sub = label("Iniciar sesión con Xtream Codes", 17);
                   sub.setGravity(Gravity.CENTER);
                   root.addView(sub);
+
                   serverInput = field("URL del servidor (http://...)", false);
                   userInput = field("Usuario", false);
                   passInput = field("Contraseña", true);
+
                   addField(serverInput);
                   addField(userInput);
                   addField(passInput);
 
                   Button connect = btn("Conectar");
                   root.addView(connect, match(dp(52)));
+
                   status = label("", 14);
                   root.addView(status);
+
                   connect.setOnClickListener(v -> {
                       String u = serverInput.getText().toString().trim();
                       String n = userInput.getText().toString().trim();
                       String p = passInput.getText().toString().trim();
+
                       if (!(u.startsWith("http://") || u.startsWith("https://"))
                           || n.isEmpty() || p.isEmpty()) {
                           status.setText("Revisa el URL, usuario y contraseña.");
                           return;
                       }
+
                       base = u.replaceAll("/+$", "");
                       user = n;
                       pass = p;
@@ -379,26 +399,35 @@ jobs:
                   String url = base + "/player_api.php?username="
                       + URLEncoder.encode(user, "UTF-8")
                       + "&password=" + URLEncoder.encode(pass, "UTF-8");
-                  if (action != null && !action.isEmpty()) url += "&action=" + action;
+
+                  if (action != null && !action.isEmpty())
+                      url += "&action=" + action;
+
                   HttpURLConnection c = (HttpURLConnection)new URL(url).openConnection();
                   c.setRequestMethod("GET");
                   c.setConnectTimeout(20000);
                   c.setReadTimeout(30000);
                   c.setRequestProperty("User-Agent", "DESOSIRRI IPTV");
                   c.setRequestProperty("Accept", "application/json");
+
                   int code = c.getResponseCode();
                   InputStream in = code >= 200 && code < 300
                       ? c.getInputStream() : c.getErrorStream();
+
                   ByteArrayOutputStream out = new ByteArrayOutputStream();
+
                   if (in != null) {
                       byte[] buf = new byte[8192];
                       int len;
                       while ((len = in.read(buf)) != -1) out.write(buf,0,len);
                       in.close();
                   }
+
                   c.disconnect();
+
                   if (code < 200 || code >= 300)
-                      throw new Exception("HTTP " + code + ": " + out.toString("UTF-8"));
+                      throw new Exception("HTTP " + code);
+
                   return new JSONObject(out.toString("UTF-8"));
               }
 
@@ -407,53 +436,60 @@ jobs:
                       + URLEncoder.encode(user, "UTF-8")
                       + "&password=" + URLEncoder.encode(pass, "UTF-8")
                       + "&action=" + action;
+
                   HttpURLConnection c = (HttpURLConnection)new URL(url).openConnection();
                   c.setConnectTimeout(20000);
                   c.setReadTimeout(30000);
                   c.setRequestProperty("User-Agent", "DESOSIRRI IPTV");
+
                   int code = c.getResponseCode();
                   InputStream in = code >= 200 && code < 300
                       ? c.getInputStream() : c.getErrorStream();
+
                   ByteArrayOutputStream out = new ByteArrayOutputStream();
+
                   if (in != null) {
                       byte[] buf = new byte[8192];
                       int len;
                       while ((len = in.read(buf)) != -1) out.write(buf,0,len);
                       in.close();
                   }
+
                   c.disconnect();
+
                   if (code < 200 || code >= 300)
                       throw new Exception("HTTP " + code);
-                  String result = out.toString("UTF-8").trim();
-                  return new JSONArray(result);
+
+                  return new JSONArray(out.toString("UTF-8").trim());
               }
 
               void login(Button button) {
                   button.setEnabled(false);
                   status.setText("Conectando con el servidor...");
+
                   executor.execute(() -> {
                       try {
                           JSONObject auth = request("");
                           JSONObject info = auth.optJSONObject("user_info");
+
                           if (info == null || info.optInt("auth", 0) != 1)
                               throw new Exception("Usuario o contraseña incorrectos.");
+
                           String accountStatus = info.optString("status", "Active");
+
                           if (!accountStatus.equalsIgnoreCase("Active"))
                               throw new Exception("La cuenta no está activa: " + accountStatus);
 
-                          JSONArray live = requestArray("get_live_streams");
-                          JSONArray vod = requestArray("get_vod_streams");
-                          JSONArray series = requestArray("get_series");
-
-                          liveStreams = toList(live);
-                          vodStreams = toList(vod);
-                          seriesStreams = toList(series);
+                          liveStreams = toList(requestArray("get_live_streams"));
+                          vodStreams = toList(requestArray("get_vod_streams"));
+                          seriesStreams = toList(requestArray("get_series"));
 
                           handler.post(() -> {
                               savePlaylistQuietly(base, user, pass);
                               currentAccount = user;
                               showHome();
                           });
+
                       } catch (Exception e) {
                           handler.post(() -> {
                               status.setText("No se pudo conectar: " + e.getMessage());
@@ -465,16 +501,19 @@ jobs:
 
               ArrayList<JSONObject> toList(JSONArray a) {
                   ArrayList<JSONObject> result = new ArrayList<>();
+
                   for (int i=0; i<a.length(); i++) {
                       JSONObject o = a.optJSONObject(i);
                       if (o != null) result.add(o);
                   }
+
                   return result;
               }
 
               void showHome() {
                   releasePlayer();
                   baseScreen();
+
                   TextView title = label("DESOSIRRI IPTV", 24);
                   title.setTypeface(null, 1);
                   title.setGravity(Gravity.CENTER);
@@ -484,44 +523,50 @@ jobs:
                   welcome.setGravity(Gravity.CENTER);
                   root.addView(welcome);
 
-                  LinearLayout large = new LinearLayout(this);
-                  large.setOrientation(LinearLayout.VERTICAL);
                   String[] bigNames = {"LIVE TV", "MOVIES", "SERIES"};
                   String[] bigSections = {"live", "vod", "series"};
-                  for (int i=0;i<bigNames.length;i++) {
+
+                  for (int i=0; i<bigNames.length; i++) {
                       final String section = bigSections[i];
                       Button b = btn(bigNames[i]);
                       LinearLayout.LayoutParams lp = match(dp(58));
                       lp.topMargin = dp(10);
-                      large.addView(b, lp);
+                      root.addView(b, lp);
                       b.setOnClickListener(v -> openSection(section));
                   }
-                  root.addView(large);
 
                   LinearLayout small = new LinearLayout(this);
                   small.setOrientation(LinearLayout.HORIZONTAL);
+
                   String[] names = {"Catch Up", "Settings", "Playlists"};
+
                   for (String name : names) {
                       Button b = btn(name);
                       b.setTextSize(11);
-                      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,dp(48),1);
+                      LinearLayout.LayoutParams lp =
+                          new LinearLayout.LayoutParams(0,dp(48),1);
                       lp.setMargins(dp(2),dp(12),dp(2),0);
                       small.addView(b,lp);
+
                       b.setOnClickListener(v -> {
                           if (name.equals("Catch Up")) showCatchUp();
                           if (name.equals("Settings")) showSettings();
                           if (name.equals("Playlists")) showPlaylists();
                       });
                   }
+
                   root.addView(small);
+
                   TextView totals = label(
                       "Live: " + liveStreams.size()
                       + "   Movies: " + vodStreams.size()
                       + "   Series: " + seriesStreams.size(), 13);
                   totals.setGravity(Gravity.CENTER);
+
                   LinearLayout.LayoutParams tp = match(dp(42));
                   tp.topMargin = dp(10);
                   root.addView(totals,tp);
+
                   Button logout = btn("Cerrar sesión");
                   root.addView(logout,match(dp(46)));
                   logout.setOnClickListener(v -> showLogin());
@@ -530,14 +575,20 @@ jobs:
               void openSection(String section) {
                   currentSection = section;
                   currentCategory = "";
+
                   executor.execute(() -> {
                       try {
-                          String action = section.equals("live") ? "get_live_categories"
-                              : section.equals("vod") ? "get_vod_categories"
-                              : "get_series_categories";
+                          String action = section.equals("live")
+                              ? "get_live_categories"
+                              : section.equals("vod")
+                                  ? "get_vod_categories"
+                                  : "get_series_categories";
+
                           JSONArray a = requestArray(action);
                           categories = toList(a);
+
                           handler.post(() -> showSection());
+
                       } catch (Exception e) {
                           handler.post(() -> {
                               categories.clear();
@@ -553,8 +604,10 @@ jobs:
               void showSection() {
                   releasePlayer();
                   baseScreen();
+
                   String heading = currentSection.equals("live") ? "LIVE TV"
                       : currentSection.equals("vod") ? "MOVIES" : "SERIES";
+
                   TextView title = label(heading,24);
                   title.setGravity(Gravity.CENTER);
                   root.addView(title);
@@ -562,24 +615,33 @@ jobs:
                   Spinner spinner = new Spinner(this);
                   ArrayList<String> names = new ArrayList<>();
                   names.add("Todas las categorías");
+
                   for (JSONObject c : categories)
                       names.add(c.optString("category_name", "Categoría"));
+
                   ArrayAdapter<String> adapter = new ArrayAdapter<>(
                       this, android.R.layout.simple_spinner_dropdown_item, names);
+
                   spinner.setAdapter(adapter);
                   root.addView(spinner,match(dp(48)));
-                  spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-                      public void onNothingSelected(android.widget.AdapterView<?> p) {}
-                      public void onItemSelected(android.widget.AdapterView<?> p, View v,
-                                                  int position, long id) {
-                          currentCategory = position == 0 ? ""
-                              : categories.get(position-1).optString("category_id");
-                          renderItems();
-                      }
-                  });
+
+                  spinner.setOnItemSelectedListener(
+                      new android.widget.AdapterView.OnItemSelectedListener() {
+                          public void onNothingSelected(
+                              android.widget.AdapterView<?> p) {}
+
+                          public void onItemSelected(
+                              android.widget.AdapterView<?> p,
+                              View v, int position, long id) {
+                              currentCategory = position == 0 ? ""
+                                  : categories.get(position-1).optString("category_id");
+                              renderItems();
+                          }
+                      });
 
                   count = label("",14);
                   root.addView(count);
+
                   ScrollView scroll = new ScrollView(this);
                   listArea = new LinearLayout(this);
                   listArea.setOrientation(LinearLayout.VERTICAL);
@@ -595,6 +657,7 @@ jobs:
                   Button back = btn("Volver al menú");
                   root.addView(back,match(dp(48)));
                   back.setOnClickListener(v -> showHome());
+
                   renderItems();
               }
 
@@ -606,20 +669,28 @@ jobs:
 
               void renderItems() {
                   if (listArea == null) return;
+
                   listArea.removeAllViews();
                   ArrayList<JSONObject> items = currentItems();
                   int shown = 0;
+
                   for (JSONObject item : items) {
                       String cat = item.optString("category_id", "");
-                      if (!currentCategory.isEmpty() && !currentCategory.equals(cat)) continue;
+
+                      if (!currentCategory.isEmpty() && !currentCategory.equals(cat))
+                          continue;
+
                       shown++;
+
                       String name = item.optString("name", "Contenido");
                       TextView row = label("▶  " + name,16);
                       row.setPadding(dp(12),dp(12),dp(8),dp(12));
                       row.setBackground(shape(0xff1b1429,10));
+
                       LinearLayout.LayoutParams lp = match(dp(50));
                       lp.topMargin = dp(5);
                       listArea.addView(row,lp);
+
                       row.setOnClickListener(v -> {
                           if (currentSection.equals("series")) {
                               showSeriesInfo(item);
@@ -628,54 +699,72 @@ jobs:
                           }
                       });
                   }
-                  if (count != null) count.setText("Elementos encontrados: " + shown);
+
+                  if (count != null)
+                      count.setText("Elementos encontrados: " + shown);
               }
 
               void showSeriesInfo(JSONObject item) {
                   String id = item.optString("series_id",
                       item.optString("stream_id"));
+
                   executor.execute(() -> {
                       try {
                           String url = base + "/player_api.php?username="
                               + URLEncoder.encode(user,"UTF-8")
                               + "&password=" + URLEncoder.encode(pass,"UTF-8")
                               + "&action=get_series_info&series_id=" + id;
-                          HttpURLConnection c = (HttpURLConnection)new URL(url).openConnection();
+
+                          HttpURLConnection c =
+                              (HttpURLConnection)new URL(url).openConnection();
                           c.setConnectTimeout(20000);
                           c.setReadTimeout(30000);
+
                           InputStream in = c.getInputStream();
                           ByteArrayOutputStream out = new ByteArrayOutputStream();
                           byte[] buf = new byte[8192];
                           int len;
+
                           while ((len=in.read(buf))!=-1) out.write(buf,0,len);
+
                           in.close();
                           c.disconnect();
+
                           JSONObject data = new JSONObject(out.toString("UTF-8"));
-                          JSONObject info = data.optJSONObject("info");
                           JSONObject seasons = data.optJSONObject("episodes");
                           ArrayList<JSONObject> episodes = new ArrayList<>();
+
                           if (seasons != null) {
                               Iterator<String> keys = seasons.keys();
+
                               while (keys.hasNext()) {
                                   JSONArray arr = seasons.optJSONArray(keys.next());
                                   if (arr != null) episodes.addAll(toList(arr));
                               }
                           }
+
                           handler.post(() -> {
                               if (episodes.isEmpty()) {
-                                  Toast.makeText(this,"No hay episodios disponibles",
+                                  Toast.makeText(this,
+                                      "No hay episodios disponibles",
                                       Toast.LENGTH_LONG).show();
                                   return;
                               }
+
                               String[] choices = new String[episodes.size()];
-                              for (int i=0;i<episodes.size();i++)
-                                  choices[i] = episodes.get(i).optString("title",
-                                      "Episodio " + (i+1));
+
+                              for (int i=0; i<episodes.size(); i++)
+                                  choices[i] = episodes.get(i).optString(
+                                      "title", "Episodio " + (i+1));
+
                               new AlertDialog.Builder(this)
                                   .setTitle(item.optString("name","Series"))
-                                  .setItems(choices,(d,which) -> playEpisode(episodes.get(which)))
-                                  .setNegativeButton("Cerrar",null).show();
+                                  .setItems(choices,(d,which) ->
+                                      playEpisode(episodes.get(which)))
+                                  .setNegativeButton("Cerrar",null)
+                                  .show();
                           });
+
                       } catch (Exception e) {
                           handler.post(() -> Toast.makeText(this,
                               "No se pudo cargar la serie: " + e.getMessage(),
@@ -687,6 +776,7 @@ jobs:
               void playEpisode(JSONObject episode) {
                   String id = episode.optString("id");
                   String ext = episode.optString("container_extension","mp4");
+
                   playUrl(base + "/series/" + user + "/" + pass + "/" + id + "." + ext,
                       episode.optString("title","Episodio"));
               }
@@ -697,32 +787,46 @@ jobs:
                       item.optString("num",""));
                   String ext = item.optString("container_extension",
                       currentSection.equals("live") ? "ts" : "mp4");
+
                   String type = currentSection.equals("live") ? "live" : "movie";
+
                   String url = direct.isEmpty()
                       ? base + "/" + type + "/" + user + "/" + pass + "/" + id + "." + ext
                       : direct;
+
                   playUrl(url,item.optString("name","Reproduciendo"));
               }
 
               void playUrl(String url, String name) {
                   currentName = name;
+
                   try {
                       releasePlayer();
-                      DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-                          .setUserAgent("DESOSIRRI IPTV")
-                          .setAllowCrossProtocolRedirects(true)
-                          .setConnectTimeoutMs(20000)
-                          .setReadTimeoutMs(30000);
-                      DefaultDataSource.Factory data = new DefaultDataSource.Factory(this,http);
+
+                      DefaultHttpDataSource.Factory http =
+                          new DefaultHttpDataSource.Factory()
+                              .setUserAgent("DESOSIRRI IPTV")
+                              .setAllowCrossProtocolRedirects(true)
+                              .setConnectTimeoutMs(20000)
+                              .setReadTimeoutMs(30000);
+
+                      DefaultDataSource.Factory data =
+                          new DefaultDataSource.Factory(this,http);
+
                       player = new ExoPlayer.Builder(this)
-                          .setMediaSourceFactory(new DefaultMediaSourceFactory(data)).build();
+                          .setMediaSourceFactory(new DefaultMediaSourceFactory(data))
+                          .build();
+
                       playerView.setPlayer(player);
+
                       MediaItem media = MediaItem.fromUri(Uri.parse(url));
                       player.setMediaItem(media);
                       player.prepare();
                       player.play();
+
                       Toast.makeText(this,"Reproduciendo: " + name,
                           Toast.LENGTH_SHORT).show();
+
                   } catch (Exception e) {
                       Toast.makeText(this,"Error al reproducir: " + e.getMessage(),
                           Toast.LENGTH_LONG).show();
@@ -734,18 +838,23 @@ jobs:
                       try {
                           JSONObject info = request("");
                           JSONObject userInfo = info.optJSONObject("user_info");
+
                           boolean supported = userInfo != null
                               && (userInfo.optInt("tv_archive",0) == 1
                                   || userInfo.optInt("tv_archive_duration",0) > 0);
+
                           handler.post(() -> new AlertDialog.Builder(this)
                               .setTitle("Catch Up")
                               .setMessage(supported
                                   ? "Tu cuenta indica que tiene soporte de archivo TV. La disponibilidad depende de cada canal."
                                   : "Tu proveedor no indica soporte Catch Up para esta cuenta.")
-                              .setPositiveButton("Aceptar",null).show());
+                              .setPositiveButton("Aceptar",null)
+                              .show());
+
                       } catch (Exception e) {
                           handler.post(() -> Toast.makeText(this,
-                              "No se pudo comprobar Catch Up",Toast.LENGTH_LONG).show());
+                              "No se pudo comprobar Catch Up",
+                              Toast.LENGTH_LONG).show());
                       }
                   });
               }
@@ -757,13 +866,17 @@ jobs:
                           + "Reproductor integrado\n"
                           + "Cuentas guardadas cifradas\n"
                           + "Servidor: " + base)
-                      .setPositiveButton("Aceptar",null).show();
+                      .setPositiveButton("Aceptar",null)
+                      .show();
               }
 
               JSONArray playlists() {
                   String raw = getPreferences(0).getString("playlists","[]");
-                  try { return new JSONArray(raw); }
-                  catch (Exception e) { return new JSONArray(); }
+                  try {
+                      return new JSONArray(raw);
+                  } catch (Exception e) {
+                      return new JSONArray();
+                  }
               }
 
               void savePlaylistQuietly(String url, String name, String password) {
@@ -771,18 +884,27 @@ jobs:
                       JSONArray old = playlists();
                       JSONArray next = new JSONArray();
                       boolean replaced = false;
-                      for (int i=0;i<old.length();i++) {
+
+                      for (int i=0; i<old.length(); i++) {
                           JSONObject o = old.getJSONObject(i);
-                          if (o.optString("name").equals(name)
-                              && o.optString("url").equals(url)) {
+
+                          if (dec(o.getString("name")).equals(name)
+                              && dec(o.getString("url")).equals(url)) {
                               if (!replaced) {
                                   next.put(makePlaylist(url,name,password));
                                   replaced = true;
                               }
-                          } else next.put(o);
+                          } else {
+                              next.put(o);
+                          }
                       }
-                      if (!replaced) next.put(makePlaylist(url,name,password));
-                      getPreferences(0).edit().putString("playlists",next.toString()).apply();
+
+                      if (!replaced)
+                          next.put(makePlaylist(url,name,password));
+
+                      getPreferences(0).edit()
+                          .putString("playlists",next.toString()).apply();
+
                   } catch (Exception ignored) {}
               }
 
@@ -799,20 +921,25 @@ jobs:
                   JSONArray saved = playlists();
                   ArrayList<JSONObject> entries = new ArrayList<>();
                   ArrayList<String> names = new ArrayList<>();
+
                   try {
-                      for (int i=0;i<saved.length();i++) {
+                      for (int i=0; i<saved.length(); i++) {
                           JSONObject o = saved.getJSONObject(i);
                           entries.add(o);
                           names.add(dec(o.getString("name")) + " · "
                               + dec(o.getString("url")));
                       }
                   } catch (Exception e) {
-                      Toast.makeText(this,"No se pudieron leer las cuentas guardadas",
+                      Toast.makeText(this,
+                          "No se pudieron leer las cuentas guardadas",
                           Toast.LENGTH_LONG).show();
                   }
 
                   String[] options = new String[names.size()+1];
-                  for (int i=0;i<names.size();i++) options[i]=names.get(i);
+
+                  for (int i=0; i<names.size(); i++)
+                      options[i] = names.get(i);
+
                   options[names.size()] = "＋ Añadir una cuenta";
 
                   new AlertDialog.Builder(this)
@@ -822,43 +949,53 @@ jobs:
                               showLogin();
                               return;
                           }
+
                           JSONObject o = entries.get(which);
+
                           new AlertDialog.Builder(this)
                               .setTitle(names.get(which))
-                              .setItems(new String[]{"Conectar","Eliminar"},(d,choice) -> {
-                                  if (choice==0) {
-                                      try {
-                                          base=dec(o.getString("url"));
-                                          user=dec(o.getString("name"));
-                                          pass=dec(o.getString("pass"));
-                                          showLogin();
-                                          loginFromSaved();
-                                      } catch (Exception e) {
-                                          Toast.makeText(this,"Error al abrir la cuenta",
-                                              Toast.LENGTH_LONG).show();
+                              .setItems(new String[]{"Conectar","Eliminar"},
+                                  (d,choice) -> {
+                                      if (choice == 0) {
+                                          try {
+                                              base = dec(o.getString("url"));
+                                              user = dec(o.getString("name"));
+                                              pass = dec(o.getString("pass"));
+                                              loginFromSaved();
+                                          } catch (Exception e) {
+                                              Toast.makeText(this,
+                                                  "Error al abrir la cuenta",
+                                                  Toast.LENGTH_LONG).show();
+                                          }
+                                      } else {
+                                          deletePlaylist(o);
+                                          showPlaylists();
                                       }
-                                  } else {
-                                      deletePlaylist(o);
-                                      showPlaylists();
-                                  }
-                              }).show();
-                      }).setNegativeButton("Cerrar",null).show();
+                                  })
+                              .show();
+                      })
+                      .setNegativeButton("Cerrar",null)
+                      .show();
               }
 
               void loginFromSaved() {
                   executor.execute(() -> {
                       try {
-                          JSONObject auth=request("");
-                          JSONObject info=auth.optJSONObject("user_info");
-                          if (info==null || info.optInt("auth",0)!=1)
+                          JSONObject auth = request("");
+                          JSONObject info = auth.optJSONObject("user_info");
+
+                          if (info == null || info.optInt("auth",0) != 1)
                               throw new Exception("Cuenta no válida");
-                          liveStreams=toList(requestArray("get_live_streams"));
-                          vodStreams=toList(requestArray("get_vod_streams"));
-                          seriesStreams=toList(requestArray("get_series"));
+
+                          liveStreams = toList(requestArray("get_live_streams"));
+                          vodStreams = toList(requestArray("get_vod_streams"));
+                          seriesStreams = toList(requestArray("get_series"));
+
                           handler.post(() -> {
-                              currentAccount=user;
+                              currentAccount = user;
                               showHome();
                           });
+
                       } catch (Exception e) {
                           handler.post(() -> Toast.makeText(this,
                               "No se pudo conectar: " + e.getMessage(),
@@ -868,21 +1005,26 @@ jobs:
               }
 
               void deletePlaylist(JSONObject target) {
-                  JSONArray old=playlists();
-                  JSONArray next=new JSONArray();
-                  for (int i=0;i<old.length();i++) {
-                      JSONObject o=old.optJSONObject(i);
-                      if (o!=target) next.put(o);
+                  JSONArray old = playlists();
+                  JSONArray next = new JSONArray();
+
+                  for (int i=0; i<old.length(); i++) {
+                      JSONObject o = old.optJSONObject(i);
+                      if (o != target) next.put(o);
                   }
-                  getPreferences(0).edit().putString("playlists",next.toString()).apply();
+
+                  getPreferences(0).edit()
+                      .putString("playlists",next.toString()).apply();
               }
 
               void releasePlayer() {
-                  if (player!=null) {
+                  if (player != null) {
                       player.release();
-                      player=null;
+                      player = null;
                   }
-                  if (playerView!=null) playerView.setPlayer(null);
+
+                  if (playerView != null)
+                      playerView.setPlayer(null);
               }
 
               @Override
