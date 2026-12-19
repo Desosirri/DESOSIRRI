@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 3.1
+name: Build DESOSIRRI IPTV 3.2
 
 on:
   workflow_dispatch:
@@ -90,8 +90,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 13
-                  versionName '3.1'
+                  versionCode 14
+                  versionName '3.2'
               }
           }
 
@@ -191,6 +191,7 @@ jobs:
               String searchText = "";
               String selectedCountry = "";
               boolean showingCountries = true;
+              String language = "es";
 
               ArrayList<JSONObject> liveStreams = new ArrayList<>();
               ArrayList<JSONObject> vodStreams = new ArrayList<>();
@@ -263,6 +264,7 @@ jobs:
                   super.onCreate(b);
                   getWindow().setStatusBarColor(BG);
                   getWindow().setNavigationBarColor(BG);
+                  language = getPreferences(0).getString("language", "es");
                   showSplash();
               }
 
@@ -283,9 +285,84 @@ jobs:
                   return d;
               }
 
+              String tr(String s) {
+                  if (!language.equals("en")) return s;
+                  switch (s) {
+                      case "Iniciar sesión con Xtream Codes": return "Sign in with Xtream Codes";
+                      case "CONECTAR": return "CONNECT";
+                      case "MIS PLAYLISTS": return "MY PLAYLISTS";
+                      case "Tu entretenimiento, a tu manera.": return "Your entertainment, your way.";
+                      case "URL del servidor (http://...)": return "Server URL (http://...)";
+                      case "Usuario": return "Username";
+                      case "Contraseña": return "Password";
+                      case "Revisa el URL, usuario y contraseña.": return "Check the URL, username and password.";
+                      case "Conectando con el servidor...": return "Connecting to server...";
+                      case "No se pudo conectar: ": return "Could not connect: ";
+                      case "Bienvenido": return "Welcome";
+                      case "Cerrar sesión": return "Log out";
+                      case "películas disponibles": return "movies available";
+                      case "series disponibles": return "series available";
+                      case "canales disponibles": return "channels available";
+                      case "Películas": return "Movies";
+                      case "Series": return "Series";
+                      case "LIVE TV · PAÍSES": return "LIVE TV · COUNTRIES";
+                      case "Selecciona un país para ver sus canales": return "Select a country to view its channels";
+                      case "Buscar país...": return "Search country...";
+                      case "Buscar canales...": return "Search channels...";
+                      case "Buscar canales, películas o series...": return "Search channels, movies or series...";
+                      case "VOLVER AL MENÚ": return "BACK TO MENU";
+                      case "VOLVER A PAÍSES": return "BACK TO COUNTRIES";
+                      case "⛶ PANTALLA COMPLETA": return "⛶ FULL SCREEN";
+                      case "Todas las categorías": return "All categories";
+                      case "Categoría": return "Category";
+                      case "No se encontraron países.": return "No countries found.";
+                      case "No hay contenido para mostrar.": return "No content to display.";
+                      case "canales": return "channels";
+                      case "VER": return "PLAY";
+                      case "VER EPISODIOS": return "VIEW EPISODES";
+                      case "REPRODUCIR": return "PLAY";
+                      case "Idioma / Language": return "Language / Idioma";
+                      case "Cerrar": return "Close";
+                      case "Aceptar": return "OK";
+                      case "Catch Up": return "Catch Up";
+                      case "Configuración": return "Settings";
+                      case "Listas": return "Playlists";
+                      case "Mis listas": return "My Playlists";
+                      case "＋ Añadir una cuenta": return "＋ Add an account";
+                      case "Conectar": return "Connect";
+                      case "Eliminar": return "Delete";
+                      case "Error al abrir la cuenta": return "Error opening account";
+                      case "No se pudieron leer las cuentas guardadas": return "Could not read saved accounts";
+                      case "No se pudieron cargar las categorías": return "Could not load categories";
+                      case "No hay episodios disponibles": return "No episodes available";
+                      case "No se pudo cargar la serie: ": return "Could not load series: ";
+                      case "No se pudo comprobar Catch Up": return "Could not check Catch Up";
+                      case "Tu cuenta indica que tiene soporte de archivo TV. La disponibilidad depende de cada canal.": return "Your account supports TV archive. Availability depends on each channel.";
+                      case "Tu proveedor no indica soporte Catch Up para esta cuenta.": return "Your provider does not indicate Catch Up support for this account.";
+                      case "Reproduciendo: ": return "Playing: ";
+                      case "Error al reproducir: ": return "Playback error: ";
+                      case "Cuenta no válida": return "Invalid account";
+                      case "Canales encontrados": return "Channels found";
+                      default: return s;
+                  }
+              }
+
+              void chooseLanguage() {
+                  final String[] choices = {"Español", "English"};
+                  new AlertDialog.Builder(this)
+                      .setTitle(tr("Idioma / Language"))
+                      .setItems(choices, (dialog, which) -> {
+                          language = which == 0 ? "es" : "en";
+                          getPreferences(0).edit().putString("language", language).apply();
+                          showHome();
+                      })
+                      .setNegativeButton(tr("Cerrar"), null)
+                      .show();
+              }
+
               TextView label(String s, int size) {
                   TextView t = new TextView(this);
-                  t.setText(s);
+                  t.setText(tr(s));
                   t.setTextColor(WHITE);
                   t.setTextSize(size);
                   t.setGravity(Gravity.CENTER_VERTICAL);
@@ -294,7 +371,7 @@ jobs:
 
               Button btn(String s) {
                   Button b = new Button(this);
-                  b.setText(s);
+                  b.setText(tr(s));
                   b.setTextColor(WHITE);
                   b.setTextSize(14);
                   b.setAllCaps(false);
@@ -305,7 +382,7 @@ jobs:
               EditText field(String hint, boolean secret) {
                   EditText e = new EditText(this);
                   e.setSingleLine(true);
-                  e.setHint(hint);
+                  e.setHint(tr(hint));
                   e.setTextColor(WHITE);
                   e.setHintTextColor(0xffaaa1ba);
                   e.setPadding(dp(14), dp(10), dp(14), dp(10));
@@ -371,7 +448,7 @@ jobs:
                   title.setGravity(Gravity.CENTER);
                   root.addView(title);
 
-                  TextView sub = label("PREMIUM IPTV PLAYER  •  VERSION 3.0", 12);
+                  TextView sub = label("PREMIUM IPTV PLAYER  •  VERSION 3.2", 12);
                   sub.setTextColor(0xffb9a7ee);
                   sub.setGravity(Gravity.CENTER);
                   root.addView(sub);
@@ -405,7 +482,7 @@ jobs:
 
                       if (!(u.startsWith("http://") || u.startsWith("https://"))
                           || n.isEmpty() || p.isEmpty()) {
-                          status.setText("Revisa el URL, usuario y contraseña.");
+                          status.setText(tr("Revisa el URL, usuario y contraseña."));
                           return;
                       }
 
@@ -421,6 +498,29 @@ jobs:
                   lp.topMargin = dp(10);
                   root.addView(playlists, lp);
                   playlists.setOnClickListener(v -> showPlaylists());
+
+                  Button languageButton = btn("Idioma / Language");
+                  LinearLayout.LayoutParams languageLp = match(dp(42));
+                  languageLp.topMargin = dp(8);
+                  root.addView(languageButton, languageLp);
+                  languageButton.setOnClickListener(v -> {
+                      String oldUrl = serverInput.getText().toString();
+                      String oldUser = userInput.getText().toString();
+                      String oldPass = passInput.getText().toString();
+                      final String[] choices = {"Español", "English"};
+                      new AlertDialog.Builder(this)
+                          .setTitle(tr("Idioma / Language"))
+                          .setItems(choices, (dialog, which) -> {
+                              language = which == 0 ? "es" : "en";
+                              getPreferences(0).edit().putString("language", language).apply();
+                              showLogin();
+                              serverInput.setText(oldUrl);
+                              userInput.setText(oldUser);
+                              passInput.setText(oldPass);
+                          })
+                          .setNegativeButton(tr("Cerrar"), null)
+                          .show();
+                  });
 
                   TextView footer = label("Tu entretenimiento, a tu manera.", 12);
                   footer.setGravity(Gravity.CENTER);
@@ -501,7 +601,7 @@ jobs:
 
               void login(Button button) {
                   button.setEnabled(false);
-                  status.setText("Conectando con el servidor...");
+                  status.setText(tr("Conectando con el servidor..."));
 
                   executor.execute(() -> {
                       try {
@@ -528,7 +628,7 @@ jobs:
 
                       } catch (Exception e) {
                           handler.post(() -> {
-                              status.setText("No se pudo conectar: " + e.getMessage());
+                              status.setText(tr("No se pudo conectar: ") + e.getMessage());
                               button.setEnabled(true);
                           });
                       }
@@ -582,7 +682,7 @@ jobs:
                   sub.setGravity(Gravity.CENTER);
                   root.addView(sub);
 
-                  TextView welcome = label("Bienvenido · " + currentAccount, 13);
+                  TextView welcome = label(tr("Bienvenido") + " · " + currentAccount, 13);
                   welcome.setGravity(Gravity.CENTER);
                   welcome.setTextColor(0xffc8bfd8);
                   LinearLayout.LayoutParams wp = match(dp(38));
@@ -596,25 +696,31 @@ jobs:
                   root.addView(scroll, new LinearLayout.LayoutParams(-1,0,1));
 
                   addHomeCard(content, "📺   LIVE TV",
-                      liveStreams.size() + " canales disponibles", "live", BLUE);
+                      liveStreams.size() + " " + (language.equals("en") ? "channels available" : "canales disponibles"), "live", BLUE);
 
-                  addHomeCard(content, "🎬   MOVIES",
-                      vodStreams.size() + " películas disponibles", "vod", RED);
+                  addHomeCard(content, "🎬   " + tr("Películas"),
+                      vodStreams.size() + " " + tr("películas disponibles"), "vod", RED);
 
-                  addHomeCard(content, "📚   SERIES",
-                      seriesStreams.size() + " series disponibles", "series", PURPLE);
+                  addHomeCard(content, "📚   " + tr("Series"),
+                      seriesStreams.size() + " " + tr("series disponibles"), "series", PURPLE);
 
                   LinearLayout bottom = new LinearLayout(this);
                   bottom.setOrientation(LinearLayout.HORIZONTAL);
                   bottom.setGravity(Gravity.CENTER);
 
                   addBottomButton(bottom, "Catch Up", () -> showCatchUp());
-                  addBottomButton(bottom, "Settings", () -> showSettings());
-                  addBottomButton(bottom, "Playlists", () -> showPlaylists());
+                  addBottomButton(bottom, "Configuración", () -> showSettings());
+                  addBottomButton(bottom, "Listas", () -> showPlaylists());
 
                   LinearLayout.LayoutParams bp = match(dp(50));
                   bp.topMargin = dp(8);
                   root.addView(bottom, bp);
+
+                  Button languageButton = btn("Idioma / Language");
+                  LinearLayout.LayoutParams languageLp = match(dp(42));
+                  languageLp.topMargin = dp(7);
+                  root.addView(languageButton, languageLp);
+                  languageButton.setOnClickListener(v -> chooseLanguage());
 
                   TextView logout = label("Cerrar sesión", 12);
                   logout.setGravity(Gravity.CENTER);
@@ -684,7 +790,7 @@ jobs:
                               categories.clear();
                               showSection();
                               Toast.makeText(this,
-                                  "No se pudieron cargar las categorías",
+                                  tr("No se pudieron cargar las categorías"),
                                   Toast.LENGTH_LONG).show();
                           });
                       }
@@ -746,15 +852,15 @@ jobs:
                   listArea.removeAllViews();
 
                   String[][] countries = {
-                      {"ALL", "🌐", "Todos los canales"},
-                      {"RD", "🇩🇴", "República Dominicana"},
-                      {"US", "🇺🇸", "Estados Unidos"},
-                      {"MX", "🇲🇽", "México"},
-                      {"ES", "🇪🇸", "España"},
+                      {"ALL", "🌐", language.equals("en") ? "All channels" : "Todos los canales"},
+                      {"RD", "🇩🇴", language.equals("en") ? "Dominican Republic" : "República Dominicana"},
+                      {"US", "🇺🇸", language.equals("en") ? "United States" : "Estados Unidos"},
+                      {"MX", "🇲🇽", language.equals("en") ? "Mexico" : "México"},
+                      {"ES", "🇪🇸", language.equals("en") ? "Spain" : "España"},
                       {"PR", "🇵🇷", "Puerto Rico"},
                       {"CO", "🇨🇴", "Colombia"},
                       {"VE", "🇻🇪", "Venezuela"},
-                      {"OTHER", "🌎", "Otros"}
+                      {"OTHER", "🌎", language.equals("en") ? "Others" : "Otros"}
                   };
 
                   int shown = 0;
@@ -772,7 +878,9 @@ jobs:
                   }
 
                   if (count != null)
-                      count.setText("  " + liveStreams.size() + " canales · " + shown + " secciones");
+                      count.setText("  " + liveStreams.size() + " "
+                          + (language.equals("en") ? "channels" : "canales") + " · " + shown + " "
+                          + (language.equals("en") ? "groups" : "secciones"));
 
                   if (shown == 0) {
                       TextView empty = label("No se encontraron países.", 14);
@@ -796,7 +904,7 @@ jobs:
                   TextView title = label(name, 15);
                   title.setTypeface(null, 1);
                   info.addView(title);
-                  TextView total = label(amount + " canales", 12);
+                  TextView total = label(amount + " " + (language.equals("en") ? "channels" : "canales"), 12);
                   total.setTextColor(0xffb9aecb);
                   info.addView(total);
                   card.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
@@ -924,7 +1032,8 @@ jobs:
                   baseScreen();
 
                   String heading = currentSection.equals("live") ? "LIVE TV"
-                      : currentSection.equals("vod") ? "MOVIES" : "SERIES";
+                      : currentSection.equals("vod") ? tr("Películas").toUpperCase(Locale.ROOT)
+                      : tr("Series").toUpperCase(Locale.ROOT);
 
                   TextView title = label(heading,24);
                   title.setTypeface(null,1);
@@ -933,10 +1042,10 @@ jobs:
 
                   Spinner spinner = new Spinner(this);
                   ArrayList<String> names = new ArrayList<>();
-                  names.add("Todas las categorías");
+                  names.add(tr("Todas las categorías"));
 
                   for (JSONObject c : categories)
-                      names.add(c.optString("category_name", "Categoría"));
+                      names.add(c.optString("category_name", tr("Categoría")));
 
                   ArrayAdapter<String> adapter = new ArrayAdapter<>(
                       this, android.R.layout.simple_spinner_dropdown_item, names);
@@ -1051,7 +1160,8 @@ jobs:
                   if (count != null)
                       count.setText("  " + visible.size()
                           + (currentSection.equals("live")
-                              ? " canales encontrados" : " elementos encontrados"));
+                              ? (language.equals("en") ? " channels found" : " canales encontrados")
+                              : (language.equals("en") ? " items found" : " elementos encontrados")));
 
                   if (visible.isEmpty()) {
                       TextView empty = label("No hay contenido para mostrar.", 15);
@@ -1241,7 +1351,7 @@ jobs:
                           handler.post(() -> {
                               if (episodes.isEmpty()) {
                                   Toast.makeText(this,
-                                      "No hay episodios disponibles",
+                                      tr("No hay episodios disponibles"),
                                       Toast.LENGTH_LONG).show();
                                   return;
                               }
@@ -1256,13 +1366,13 @@ jobs:
                                   .setTitle(item.optString("name","Series"))
                                   .setItems(choices,(d,which) ->
                                       playEpisode(episodes.get(which)))
-                                  .setNegativeButton("Cerrar",null)
+                                  .setNegativeButton(tr("Cerrar"),null)
                                   .show();
                           });
 
                       } catch (Exception e) {
                           handler.post(() -> Toast.makeText(this,
-                              "No se pudo cargar la serie: " + e.getMessage(),
+                              tr("No se pudo cargar la serie: ") + e.getMessage(),
                               Toast.LENGTH_LONG).show());
                       }
                   });
@@ -1319,11 +1429,11 @@ jobs:
                       player.prepare();
                       player.play();
 
-                      Toast.makeText(this,"Reproduciendo: " + name,
+                      Toast.makeText(this,tr("Reproduciendo: ") + name,
                           Toast.LENGTH_SHORT).show();
 
                   } catch (Exception e) {
-                      Toast.makeText(this,"Error al reproducir: " + e.getMessage(),
+                      Toast.makeText(this,tr("Error al reproducir: ") + e.getMessage(),
                           Toast.LENGTH_LONG).show();
                   }
               }
@@ -1378,7 +1488,7 @@ jobs:
 
                       } catch (Exception e) {
                           handler.post(() -> Toast.makeText(this,
-                              "No se pudo comprobar Catch Up",
+                              tr("No se pudo comprobar Catch Up"),
                               Toast.LENGTH_LONG).show());
                       }
                   });
@@ -1386,11 +1496,11 @@ jobs:
 
               void showSettings() {
                   new AlertDialog.Builder(this)
-                      .setTitle("Settings")
-                      .setMessage("DESOSIRRI IPTV 3.0\n\n"
-                          + "Reproductor integrado\n"
-                          + "Cuentas guardadas cifradas\n"
-                          + "Portadas de películas y series cuando el servidor las proporciona\n"
+                      .setTitle(tr("Configuración"))
+                      .setMessage("DESOSIRRI IPTV 3.2\n\n"
+                          + (language.equals("en") ? "Built-in player\n" : "Reproductor integrado\n")
+                          + (language.equals("en") ? "Encrypted saved accounts\n" : "Cuentas guardadas cifradas\n")
+                          + (language.equals("en") ? "Movie and series artwork when provided by the server\n" : "Portadas de películas y series cuando el servidor las proporciona\n")
                           + "Servidor: " + base)
                       .setPositiveButton("Aceptar",null)
                       .show();
@@ -1457,7 +1567,7 @@ jobs:
                       }
                   } catch (Exception e) {
                       Toast.makeText(this,
-                          "No se pudieron leer las cuentas guardadas",
+                          tr("No se pudieron leer las cuentas guardadas"),
                           Toast.LENGTH_LONG).show();
                   }
 
@@ -1469,7 +1579,7 @@ jobs:
                   options[names.size()] = "＋ Añadir una cuenta";
 
                   new AlertDialog.Builder(this)
-                      .setTitle("Mis Playlists")
+                      .setTitle(tr("Mis listas"))
                       .setItems(options,(dialog,which) -> {
                           if (which == names.size()) {
                               showLogin();
@@ -1480,7 +1590,7 @@ jobs:
 
                           new AlertDialog.Builder(this)
                               .setTitle(names.get(which))
-                              .setItems(new String[]{"Conectar","Eliminar"},
+                              .setItems(new String[]{tr("Conectar"),tr("Eliminar")},
                                   (d,choice) -> {
                                       if (choice == 0) {
                                           try {
@@ -1490,7 +1600,7 @@ jobs:
                                               loginFromSaved();
                                           } catch (Exception e) {
                                               Toast.makeText(this,
-                                                  "Error al abrir la cuenta",
+                                                  tr("Error al abrir la cuenta"),
                                                   Toast.LENGTH_LONG).show();
                                           }
                                       } else {
@@ -1500,7 +1610,7 @@ jobs:
                                   })
                               .show();
                       })
-                      .setNegativeButton("Cerrar",null)
+                      .setNegativeButton(tr("Cerrar"),null)
                       .show();
               }
 
@@ -1524,7 +1634,7 @@ jobs:
 
                       } catch (Exception e) {
                           handler.post(() -> Toast.makeText(this,
-                              "No se pudo conectar: " + e.getMessage(),
+                              tr("No se pudo conectar: ") + e.getMessage(),
                               Toast.LENGTH_LONG).show());
                       }
                   });
@@ -1590,5 +1700,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-3.1
+          name: DESOSIRRI-IPTV-APK-3.2
           path: app/build/outputs/apk/debug/app-debug.apk
