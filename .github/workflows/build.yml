@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 2.0
+name: Build DESOSIRRI IPTV 3.0
 
 on:
   workflow_dispatch:
@@ -90,8 +90,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 11
-                  versionName '2.0'
+                  versionCode 12
+                  versionName '3.0'
               }
           }
 
@@ -154,6 +154,7 @@ jobs:
           import java.nio.charset.StandardCharsets;
           import java.security.*;
           import java.util.*;
+          import java.text.Normalizer;
           import java.util.concurrent.*;
           import javax.crypto.*;
           import javax.crypto.spec.*;
@@ -188,6 +189,8 @@ jobs:
               String currentName = "";
               String currentAccount = "";
               String searchText = "";
+              String selectedCountry = "";
+              boolean showingCountries = true;
 
               ArrayList<JSONObject> liveStreams = new ArrayList<>();
               ArrayList<JSONObject> vodStreams = new ArrayList<>();
@@ -367,7 +370,7 @@ jobs:
                   title.setGravity(Gravity.CENTER);
                   root.addView(title);
 
-                  TextView sub = label("PREMIUM IPTV PLAYER  •  VERSION 2.0", 12);
+                  TextView sub = label("PREMIUM IPTV PLAYER  •  VERSION 3.0", 12);
                   sub.setTextColor(0xffb9a7ee);
                   sub.setGravity(Gravity.CENTER);
                   root.addView(sub);
@@ -657,13 +660,18 @@ jobs:
                   currentCategory = "";
                   searchText = "";
 
+                  if (section.equals("live")) {
+                      selectedCountry = "";
+                      showingCountries = true;
+                      showCountries();
+                      return;
+                  }
+
                   executor.execute(() -> {
                       try {
-                          String action = section.equals("live")
-                              ? "get_live_categories"
-                              : section.equals("vod")
-                                  ? "get_vod_categories"
-                                  : "get_series_categories";
+                          String action = section.equals("vod")
+                              ? "get_vod_categories"
+                              : "get_series_categories";
 
                           JSONArray a = requestArray(action);
                           categories = toList(a);
@@ -682,6 +690,228 @@ jobs:
                   });
               }
 
+              void showCountries() {
+                  releasePlayer();
+                  currentSection = "live";
+                  selectedCountry = "";
+                  showingCountries = true;
+                  searchText = "";
+                  baseScreen();
+
+                  TextView title = label("LIVE TV · PAÍSES", 24);
+                  title.setTypeface(null, 1);
+                  title.setGravity(Gravity.CENTER);
+                  root.addView(title);
+
+                  TextView subtitle = label("Selecciona un país para ver sus canales", 12);
+                  subtitle.setGravity(Gravity.CENTER);
+                  subtitle.setTextColor(0xffb9a7ee);
+                  root.addView(subtitle);
+
+                  searchInput = field("Buscar país...", false);
+                  LinearLayout.LayoutParams searchLp = match(dp(46));
+                  searchLp.topMargin = dp(10);
+                  root.addView(searchInput, searchLp);
+
+                  count = label("", 13);
+                  root.addView(count, match(dp(32)));
+
+                  ScrollView scroll = new ScrollView(this);
+                  listArea = new LinearLayout(this);
+                  listArea.setOrientation(LinearLayout.VERTICAL);
+                  scroll.addView(listArea);
+                  root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+                  searchInput.addTextChangedListener(new TextWatcher() {
+                      public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
+                      public void onTextChanged(CharSequence s, int st, int before, int c) {
+                          searchText = s.toString().toLowerCase(Locale.ROOT);
+                          renderCountries();
+                      }
+                      public void afterTextChanged(Editable e) {}
+                  });
+
+                  Button back = btn("VOLVER AL MENÚ");
+                  LinearLayout.LayoutParams backLp = match(dp(44));
+                  backLp.topMargin = dp(7);
+                  root.addView(back, backLp);
+                  back.setOnClickListener(v -> showHome());
+
+                  renderCountries();
+              }
+
+              void renderCountries() {
+                  if (listArea == null) return;
+                  listArea.removeAllViews();
+
+                  String[][] countries = {
+                      {"ALL", "🌐", "Todos los canales"},
+                      {"RD", "🇩🇴", "República Dominicana"},
+                      {"US", "🇺🇸", "Estados Unidos"},
+                      {"MX", "🇲🇽", "México"},
+                      {"ES", "🇪🇸", "España"},
+                      {"PR", "🇵🇷", "Puerto Rico"},
+                      {"CO", "🇨🇴", "Colombia"},
+                      {"VE", "🇻🇪", "Venezuela"},
+                      {"OTHER", "🌎", "Otros"}
+                  };
+
+                  int shown = 0;
+                  for (String[] country : countries) {
+                      String key = country[0];
+                      String name = country[2];
+                      if (!name.toLowerCase(Locale.ROOT).contains(searchText)) continue;
+
+                      int amount = 0;
+                      for (JSONObject item : liveStreams) {
+                          if (key.equals("ALL") || countryFor(item).equals(key)) amount++;
+                      }
+                      addCountryCard(country[1], name, amount, key);
+                      shown++;
+                  }
+
+                  if (count != null)
+                      count.setText("  " + liveStreams.size() + " canales · " + shown + " secciones");
+
+                  if (shown == 0) {
+                      TextView empty = label("No se encontraron países.", 14);
+                      empty.setGravity(Gravity.CENTER);
+                      listArea.addView(empty, match(dp(70)));
+                  }
+              }
+
+              void addCountryCard(String flag, String name, int amount, String key) {
+                  LinearLayout card = new LinearLayout(this);
+                  card.setOrientation(LinearLayout.HORIZONTAL);
+                  card.setGravity(Gravity.CENTER_VERTICAL);
+                  card.setPadding(dp(14), dp(10), dp(14), dp(10));
+                  card.setBackground(outlined(PANEL, 0xff49366b, 14));
+
+                  TextView emoji = label(flag, 28);
+                  card.addView(emoji, new LinearLayout.LayoutParams(dp(52), -2));
+
+                  LinearLayout info = new LinearLayout(this);
+                  info.setOrientation(LinearLayout.VERTICAL);
+                  TextView title = label(name, 15);
+                  title.setTypeface(null, 1);
+                  info.addView(title);
+                  TextView total = label(amount + " canales", 12);
+                  total.setTextColor(0xffb9aecb);
+                  info.addView(total);
+                  card.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
+
+                  TextView arrow = label("›", 26);
+                  arrow.setTextColor(0xffa889ff);
+                  card.addView(arrow);
+
+                  LinearLayout.LayoutParams lp = match(dp(72));
+                  lp.bottomMargin = dp(8);
+                  listArea.addView(card, lp);
+                  card.setOnClickListener(v -> showCountryChannels(key, name, flag));
+              }
+
+              void showCountryChannels(String key, String name, String flag) {
+                  releasePlayer();
+                  selectedCountry = key;
+                  showingCountries = false;
+                  searchText = "";
+                  currentCategory = "";
+                  baseScreen();
+
+                  TextView title = label(flag + "  " + name, 22);
+                  title.setTypeface(null, 1);
+                  title.setGravity(Gravity.CENTER);
+                  root.addView(title);
+
+                  searchInput = field("Buscar canales...", false);
+                  LinearLayout.LayoutParams searchLp = match(dp(46));
+                  searchLp.topMargin = dp(8);
+                  root.addView(searchInput, searchLp);
+
+                  count = label("", 13);
+                  root.addView(count, match(dp(32)));
+
+                  ScrollView scroll = new ScrollView(this);
+                  listArea = new LinearLayout(this);
+                  listArea.setOrientation(LinearLayout.VERTICAL);
+                  scroll.addView(listArea);
+                  root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+                  playerView = new PlayerView(this);
+                  playerView.setLayoutParams(match(dp(205)));
+                  playerView.setUseController(true);
+                  playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+                  root.addView(playerView);
+
+                  Button back = btn("VOLVER A PAÍSES");
+                  LinearLayout.LayoutParams backLp = match(dp(44));
+                  backLp.topMargin = dp(7);
+                  root.addView(back, backLp);
+                  back.setOnClickListener(v -> showCountries());
+
+                  searchInput.addTextChangedListener(new TextWatcher() {
+                      public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
+                      public void onTextChanged(CharSequence s, int st, int before, int c) {
+                          searchText = s.toString().toLowerCase(Locale.ROOT);
+                          renderItems();
+                      }
+                      public void afterTextChanged(Editable e) {}
+                  });
+
+                  renderItems();
+              }
+
+              String normalized(String value) {
+                  String n = Normalizer.normalize(value == null ? "" : value,
+                      Normalizer.Form.NFD);
+                  return n.replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
+              }
+
+              String countryFor(JSONObject item) {
+                  String raw = item.optString("name", "") + " "
+                      + item.optString("epg_channel_id", "") + " "
+                      + item.optString("custom_sid", "") + " "
+                      + item.optString("stream_type", "");
+                  String n = normalized(raw);
+
+                  if (n.contains("puerto rico") || n.contains("wapa") ||
+                      n.contains("teleonce") || n.contains("teleisla") ||
+                      n.contains("wipr") || n.contains("telemundo pr") ||
+                      n.contains("mega tv puerto rico")) return "PR";
+
+                  if (n.contains("republica dominicana") || n.contains("dominican") ||
+                      n.contains("dominicana") || n.contains("telemicro") ||
+                      n.contains("teleantillas") || n.contains("color vision") ||
+                      n.contains("colorvision") || n.contains("telesistema") ||
+                      n.contains("canal del sol") || n.contains("digital 15") ||
+                      n.contains("teleuniverso") || n.contains("antena 21")) return "RD";
+
+                  if (n.contains("estados unidos") || n.contains("united states") ||
+                      java.util.regex.Pattern.compile("\\busa\\b").matcher(n).find() ||
+                      n.contains("new york") || n.contains("miami") ||
+                      n.contains("los angeles") || n.contains("chicago") ||
+                      n.contains("local us")) return "US";
+
+                  if (n.contains("mexico") || n.contains("azteca") ||
+                      n.contains("televisa") || n.contains("las estrellas") ||
+                      n.contains("foro tv") || n.contains("imagen tv") ||
+                      n.contains("adn 40") || n.contains("gala tv")) return "MX";
+
+                  if (n.contains("espana") || n.contains("spain") ||
+                      n.contains("antena 3") || n.contains("telecinco") ||
+                      n.contains("la sexta") || n.contains("rtve") ||
+                      n.contains("tve") || n.contains("canal sur")) return "ES";
+
+                  if (n.contains("colombia") || n.contains("caracol") ||
+                      n.contains("rcn") || n.contains("citytv") ||
+                      n.contains("senal colombia") || n.contains("win sports")) return "CO";
+
+                  if (n.contains("venezuela") || n.contains("venezolana") ||
+                      n.contains("venevision") || n.contains("televen") ||
+                      n.contains("globovision") || n.contains("meridiano tv")) return "VE";
+
+                  return "OTHER";
+              }
               void showSection() {
                   releasePlayer();
                   baseScreen();
@@ -785,15 +1015,19 @@ jobs:
                   if (listArea == null) return;
 
                   listArea.removeAllViews();
-
                   ArrayList<JSONObject> visible = new ArrayList<>();
 
                   for (JSONObject item : currentItems()) {
                       String cat = item.optString("category_id", "");
                       String name = item.optString("name", "Contenido");
 
-                      if (!currentCategory.isEmpty() && !currentCategory.equals(cat))
-                          continue;
+                      if (currentSection.equals("live")) {
+                          if (!selectedCountry.equals("ALL") &&
+                              !countryFor(item).equals(selectedCountry)) continue;
+                      } else {
+                          if (!currentCategory.isEmpty() && !currentCategory.equals(cat))
+                              continue;
+                      }
 
                       if (!name.toLowerCase(Locale.ROOT).contains(searchText))
                           continue;
@@ -802,12 +1036,14 @@ jobs:
                   }
 
                   if (count != null)
-                      count.setText("  " + visible.size() + " elementos encontrados");
+                      count.setText("  " + visible.size()
+                          + (currentSection.equals("live")
+                              ? " canales encontrados" : " elementos encontrados"));
 
                   if (visible.isEmpty()) {
-                      TextView empty = label("No hay contenido para mostrar.",15);
+                      TextView empty = label("No hay contenido para mostrar.", 15);
                       empty.setGravity(Gravity.CENTER);
-                      listArea.addView(empty,match(dp(90)));
+                      listArea.addView(empty, match(dp(90)));
                       return;
                   }
 
@@ -817,7 +1053,6 @@ jobs:
                       addPosterGrid(visible);
                   }
               }
-
               void addLiveRow(JSONObject item) {
                   String name = item.optString("name","Canal");
 
@@ -1109,7 +1344,7 @@ jobs:
               void showSettings() {
                   new AlertDialog.Builder(this)
                       .setTitle("Settings")
-                      .setMessage("DESOSIRRI IPTV 2.0\n\n"
+                      .setMessage("DESOSIRRI IPTV 3.0\n\n"
                           + "Reproductor integrado\n"
                           + "Cuentas guardadas cifradas\n"
                           + "Portadas de películas y series cuando el servidor las proporciona\n"
@@ -1277,8 +1512,13 @@ jobs:
 
               @Override
               public void onBackPressed() {
-                  if (!base.isEmpty()) showHome();
-                  else super.onBackPressed();
+                  if (currentSection.equals("live") && !showingCountries) {
+                      showCountries();
+                  } else if (!base.isEmpty()) {
+                      showHome();
+                  } else {
+                      super.onBackPressed();
+                  }
               }
 
               @Override
@@ -1305,5 +1545,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK
+          name: DESOSIRRI-IPTV-APK-3.0
           path: app/build/outputs/apk/debug/app-debug.apk
