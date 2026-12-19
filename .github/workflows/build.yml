@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 3.4
+name: Build DESOSIRRI IPTV 3.6
 
 on:
   workflow_dispatch:
@@ -3109,8 +3109,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 16
-                  versionName '3.4'
+                  versionCode 18
+                  versionName '3.6'
               }
           }
 
@@ -3538,7 +3538,7 @@ jobs:
                   nameLp.topMargin = dp(5);
                   brand.addView(brandName, nameLp);
 
-                  TextView brandSub = label("PREMIUM IPTV PLAYER  •  VERSION 3.4", 11);
+                  TextView brandSub = label("PREMIUM IPTV PLAYER  •  VERSION 3.5", 11);
                   brandSub.setTextColor(0xff8fc7ff);
                   brandSub.setGravity(Gravity.CENTER);
                   brand.addView(brandSub, match(dp(25)));
@@ -3800,7 +3800,7 @@ jobs:
 
                   root = new LinearLayout(this);
                   root.setOrientation(LinearLayout.HORIZONTAL);
-                  root.setBackgroundColor(BG);
+                  root.setBackgroundColor(0xff030713);
                   setContentView(root);
 
                   LinearLayout sidebar = new LinearLayout(this);
@@ -3808,22 +3808,31 @@ jobs:
                   sidebar.setPadding(dp(5), dp(12), dp(5), dp(10));
                   GradientDrawable sideBg = new GradientDrawable(
                       GradientDrawable.Orientation.TOP_BOTTOM,
-                      new int[]{0xff050b24, 0xff090d27, 0xff160b32});
+                      new int[]{0xff020b20, 0xff050b1b, 0xff100719});
                   sideBg.setCornerRadius(dp(18));
+                  sideBg.setStroke(dp(1), 0xff075cff);
                   sidebar.setBackground(sideBg);
                   root.addView(sidebar, new LinearLayout.LayoutParams(dp(84), -1));
 
-                  TextView miniLogo = label("▶", 27);
+                  TextView miniLogo = label("▶", 29);
                   miniLogo.setGravity(Gravity.CENTER);
-                  miniLogo.setTextColor(0xffff304f);
-                  sidebar.addView(miniLogo, match(dp(38)));
-                  TextView sideBrand = label("DESO", 10);
-                  sideBrand.setTypeface(null, 1);
+                  miniLogo.setTextColor(0xffff183f);
+                  miniLogo.setShadowLayer(dp(9), 0, 0, 0xff087dff);
+                  sidebar.addView(miniLogo, match(dp(40)));
+                  TextView sideBrand = label("DESOSIRRI", 10);
+                  sideBrand.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
                   sideBrand.setGravity(Gravity.CENTER);
+                  sideBrand.setTextColor(WHITE);
+                  sideBrand.setShadowLayer(dp(3), dp(1), dp(2), 0xff087dff);
                   sidebar.addView(sideBrand, match(dp(20)));
+                  TextView sideIptv = label("IPTV", 10);
+                  sideIptv.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
+                  sideIptv.setGravity(Gravity.CENTER);
+                  sideIptv.setTextColor(0xffff2448);
+                  sidebar.addView(sideIptv, match(dp(18)));
 
                   View sideLine = new View(this);
-                  sideLine.setBackgroundColor(0xff1648a8);
+                  sideLine.setBackgroundColor(0xff087bff);
                   LinearLayout.LayoutParams slp = match(dp(1));
                   slp.setMargins(dp(7), dp(8), dp(7), dp(9));
                   sidebar.addView(sideLine, slp);
@@ -3847,49 +3856,47 @@ jobs:
 
                   LinearLayout main = new LinearLayout(this);
                   main.setOrientation(LinearLayout.VERTICAL);
-                  main.setPadding(dp(9), dp(9), dp(9), dp(8));
+                  main.setPadding(dp(10), dp(9), dp(10), dp(7));
                   root.addView(main, new LinearLayout.LayoutParams(0, -1, 1));
 
                   LinearLayout header = new LinearLayout(this);
                   header.setGravity(Gravity.CENTER_VERTICAL);
                   header.setOrientation(LinearLayout.HORIZONTAL);
-                  TextView brand = label("DESOSIRRI", 20);
-                  brand.setTypeface(null, 1);
-                  brand.setTextColor(WHITE);
-                  header.addView(brand, new LinearLayout.LayoutParams(0, dp(30), 1));
+                  TextView brand = label("DESOSIRRI", 21);
+                  brand.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
+                  brand.setTextColor(0xfff7fbff);
+                  brand.setShadowLayer(dp(2), dp(2), dp(3), 0xff087dff);
+                  brand.setShadowLayer(dp(4), dp(-1), dp(2), 0xffe51b43);
+                  header.addView(brand, new LinearLayout.LayoutParams(0, dp(32), 1));
 
                   Button lang = btn("◎ " + (language.equals("en") ? "EN" : "ES") + " ▾");
                   lang.setTextSize(10);
                   lang.setPadding(dp(7), 0, dp(7), 0);
-                  lang.setBackground(outlined(0xff101b42, BLUE, 18));
+                  lang.setBackground(outlined(0xff07152d, 0xff087bff, 18));
                   header.addView(lang, new LinearLayout.LayoutParams(-2, dp(32)));
                   lang.setOnClickListener(v -> chooseLanguage());
 
                   TextView settings = label("⚙", 22);
                   settings.setGravity(Gravity.CENTER);
+                  settings.setTextColor(0xfff0f5ff);
                   LinearLayout.LayoutParams setLp = new LinearLayout.LayoutParams(dp(34), dp(34));
                   setLp.leftMargin = dp(5);
                   header.addView(settings, setLp);
                   settings.setOnClickListener(v -> showSettings());
                   main.addView(header);
 
-                  TextView subtitle = label("PREMIUM IPTV PLAYER", 8);
-                  subtitle.setTextColor(0xffa9c8ff);
+                  TextView subtitle = label("PREMIUM IPTV PLAYER", 9);
+                  subtitle.setTypeface(Typeface.create("sans-serif", Typeface.BOLD_ITALIC));
+                  subtitle.setTextColor(0xff27d9ff);
                   subtitle.setGravity(Gravity.CENTER_VERTICAL);
-                  main.addView(subtitle, match(dp(17)));
-
-                  ScrollView contentScroll = new ScrollView(this);
-                  contentScroll.setFillViewport(false);
-                  LinearLayout content = new LinearLayout(this);
-                  content.setOrientation(LinearLayout.VERTICAL);
-                  content.setPadding(0, dp(7), 0, dp(8));
-                  contentScroll.addView(content);
-                  main.addView(contentScroll, new LinearLayout.LayoutParams(-1, 0, 1));
+                  main.addView(subtitle, match(dp(19)));
 
                   FrameLayout hero = new FrameLayout(this);
-                  GradientDrawable heroBorder = outlined(0xff07122e, 0xff168cff, 15);
+                  GradientDrawable heroBorder = outlined(0xff030b20, 0xff087dff, 18);
                   hero.setBackground(heroBorder);
                   hero.setClipToOutline(true);
+                  hero.setElevation(dp(5));
+
                   ImageView earth = new ImageView(this);
                   try {
                       earth.setImageBitmap(BitmapFactory.decodeStream(
@@ -3898,67 +3905,90 @@ jobs:
                   earth.setScaleType(ImageView.ScaleType.CENTER_CROP);
                   hero.addView(earth, new FrameLayout.LayoutParams(-1, -1));
 
+                  View heroShade = new View(this);
+                  heroShade.setBackground(new GradientDrawable(
+                      GradientDrawable.Orientation.LEFT_RIGHT,
+                      new int[]{0xe9000618, 0x9b02091d, 0x35020a20}));
+                  hero.addView(heroShade, new FrameLayout.LayoutParams(-1, -1));
+
                   LinearLayout heroText = new LinearLayout(this);
                   heroText.setOrientation(LinearLayout.VERTICAL);
-                  heroText.setGravity(Gravity.BOTTOM | Gravity.RIGHT);
-                  heroText.setPadding(dp(8), dp(8), dp(9), dp(10));
-                  GradientDrawable shade = new GradientDrawable(
-                      GradientDrawable.Orientation.TOP_BOTTOM,
-                      new int[]{0x00030a20, 0x99030a20, 0xe600061a});
-                  heroText.setBackground(shade);
-                  TextView heroTitle = label("DESOSIRRI", 18);
-                  heroTitle.setTypeface(null, 1);
-                  heroTitle.setGravity(Gravity.RIGHT);
-                  heroText.addView(heroTitle);
-                  TextView heroSub = label("PREMIUM IPTV PLAYER", 9);
-                  heroSub.setGravity(Gravity.RIGHT);
-                  heroText.addView(heroSub);
-                  TextView slogan = label(tr("Tu entretenimiento, a tu manera."), 10);
-                  slogan.setTypeface(null, 1);
-                  slogan.setGravity(Gravity.RIGHT);
-                  slogan.setTextColor(0xffdceaff);
-                  heroText.addView(slogan);
+                  heroText.setGravity(Gravity.CENTER_VERTICAL);
+                  heroText.setPadding(dp(13), dp(12), dp(8), dp(12));
+
+                  TextView welcome = label("Bienvenido a", 22);
+                  welcome.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
+                  welcome.setTextColor(0xfff7faff);
+                  welcome.setShadowLayer(dp(4), dp(2), dp(3), 0xff075cff);
+                  heroText.addView(welcome, match(dp(38)));
+
+                  TextView heroTitle = label("DESOSIRRI", 30);
+                  heroTitle.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
+                  heroTitle.setTextColor(0xfff4f8ff);
+                  heroTitle.setShadowLayer(dp(2), dp(2), dp(3), 0xff087dff);
+                  heroTitle.setShadowLayer(dp(5), dp(-1), dp(3), 0xffe51b43);
+                  heroTitle.setTextScaleX(0.92f);
+                  heroText.addView(heroTitle, match(dp(43)));
+
+                  TextView iptv = label("IPTV", 39);
+                  iptv.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
+                  iptv.setTextColor(0xffff173e);
+                  iptv.setShadowLayer(dp(2), dp(2), dp(3), 0xff087dff);
+                  iptv.setShadowLayer(dp(5), dp(-1), dp(3), 0xff7b001d);
+                  heroText.addView(iptv, match(dp(49)));
+
+                  TextView welcomeSub = label("Tu entretenimiento,\na tu manera.", 17);
+                  welcomeSub.setTypeface(Typeface.create("sans-serif", Typeface.BOLD_ITALIC));
+                  welcomeSub.setTextColor(0xfff4f7ff);
+                  welcomeSub.setShadowLayer(dp(3), dp(1), dp(2), 0xff075cff);
+                  heroText.addView(welcomeSub, match(dp(54)));
+
                   FrameLayout.LayoutParams htp = new FrameLayout.LayoutParams(
-                      -1, dp(77), Gravity.BOTTOM);
+                      -1, -1, Gravity.CENTER_VERTICAL);
                   hero.addView(heroText, htp);
-                  LinearLayout.LayoutParams heroLp = match(dp(174));
-                  content.addView(hero, heroLp);
 
-                  TextView dots = label("●  ○  ○", 10);
-                  dots.setGravity(Gravity.CENTER);
-                  dots.setTextColor(0xff48aaff);
-                  LinearLayout.LayoutParams dotsLp = match(dp(22));
-                  dotsLp.topMargin = dp(3);
-                  content.addView(dots, dotsLp);
+                  TextView play = label("▶", 26);
+                  play.setGravity(Gravity.CENTER);
+                  play.setTextColor(WHITE);
+                  GradientDrawable playBg = new GradientDrawable();
+                  playBg.setShape(GradientDrawable.OVAL);
+                  playBg.setColor(0xee030b20);
+                  playBg.setStroke(dp(2), 0xff12aaff);
+                  play.setBackground(playBg);
+                  play.setElevation(dp(8));
+                  FrameLayout.LayoutParams playLp = new FrameLayout.LayoutParams(dp(54), dp(54),
+                      Gravity.RIGHT | Gravity.BOTTOM);
+                  playLp.setMargins(0, 0, dp(12), dp(14));
+                  hero.addView(play, playLp);
+                  play.setOnClickListener(v -> openSection("live"));
 
-                  TextView categoriesTitle = label("Categorías Populares", 15);
-                  categoriesTitle.setTypeface(null, 1);
-                  LinearLayout.LayoutParams titleLp = match(dp(31));
-                  titleLp.topMargin = dp(2);
-                  content.addView(categoriesTitle, titleLp);
+                  main.addView(hero, new LinearLayout.LayoutParams(-1, 0, 1));
 
-                  LinearLayout tiles = new LinearLayout(this);
-                  tiles.setOrientation(LinearLayout.HORIZONTAL);
-                  tiles.setGravity(Gravity.CENTER);
-                  addCategoryTile(tiles, "🏟", "Deportes", 0xff00c9ff, "live");
-                  addCategoryTile(tiles, "🎬", "Películas", RED, "vod");
-                  addCategoryTile(tiles, "🎞", "Series", PURPLE, "series");
-                  LinearLayout.LayoutParams tilesLp = match(dp(112));
-                  content.addView(tiles, tilesLp);
-
-                  TextView counts = label(liveStreams.size() + "  •  " +
-                      vodStreams.size() + "  •  " + seriesStreams.size(), 9);
-                  counts.setGravity(Gravity.CENTER);
-                  counts.setTextColor(0xff9daed0);
-                  LinearLayout.LayoutParams countLp = match(dp(21));
-                  countLp.topMargin = dp(3);
-                  content.addView(counts, countLp);
-
-                  TextView logout = label(tr("Cerrar sesión"), 10);
+                  TextView logout = label("⇥  " + tr("Cerrar sesión"), 11);
                   logout.setGravity(Gravity.CENTER);
-                  logout.setTextColor(0xffaab9df);
-                  main.addView(logout, match(dp(25)));
+                  logout.setTextColor(0xffd5e2ff);
+                  logout.setShadowLayer(dp(2), 0, 0, 0xff087dff);
+                  main.addView(logout, match(dp(30)));
                   logout.setOnClickListener(v -> showLogin());
+              }
+
+              void addHomeStat(LinearLayout parent, String title, String value, int accent) {
+                  LinearLayout card = new LinearLayout(this);
+                  card.setOrientation(LinearLayout.VERTICAL);
+                  card.setGravity(Gravity.CENTER);
+                  card.setBackground(outlined(0xff101a32, accent, 10));
+                  TextView number = label(value, 16);
+                  number.setTypeface(null, 1);
+                  number.setTextColor(WHITE);
+                  number.setGravity(Gravity.CENTER);
+                  card.addView(number, match(dp(27)));
+                  TextView caption = label(title, 8);
+                  caption.setTextColor(0xffa9bad7);
+                  caption.setGravity(Gravity.CENTER);
+                  card.addView(caption, match(dp(17)));
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+                  lp.setMargins(dp(2), 0, dp(2), 0);
+                  parent.addView(card, lp);
               }
 
               void addSideItem(LinearLayout parent, String icon, String title,
@@ -5009,5 +5039,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-3.4
+          name: DESOSIRRI-IPTV-APK-3.6
           path: app/build/outputs/apk/debug/app-debug.apk
