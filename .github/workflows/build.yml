@@ -3500,109 +3500,113 @@ jobs:
               void showLogin() {
                   releasePlayer();
                   baseScreen();
-                  root.setPadding(dp(18), dp(10), dp(18), dp(12));
+                  root.setPadding(dp(18), dp(12), dp(18), dp(12));
 
-                  // Premium header with the existing Earth artwork from version 3.3.
+                  // DESOSIRRI modern blue-and-red login design.
+                  GradientDrawable screenBg = new GradientDrawable(
+                      GradientDrawable.Orientation.TL_BR,
+                      new int[]{0xff030812, 0xff091629, 0xff180912});
+                  root.setBackground(screenBg);
+
                   FrameLayout hero = new FrameLayout(this);
-                  hero.setBackground(shape(0xff08132b, 22));
-                  hero.setClipToOutline(true);
-                  ImageView earth = new ImageView(this);
-                  try {
-                      earth.setImageBitmap(BitmapFactory.decodeStream(
-                          getAssets().open("earth_banner.webp")));
-                  } catch (Exception ignored) {}
-                  earth.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                  earth.setAlpha(0.82f);
-                  FrameLayout.LayoutParams ep = new FrameLayout.LayoutParams(
-                      -1, -1, Gravity.CENTER);
-                  hero.addView(earth, ep);
+                  GradientDrawable heroBg = new GradientDrawable(
+                      GradientDrawable.Orientation.LEFT_RIGHT,
+                      new int[]{0xff061b3b, 0xff101426, 0xff3b0818});
+                  heroBg.setCornerRadius(dp(22));
+                  heroBg.setStroke(dp(2), 0xff167bff);
+                  hero.setBackground(heroBg);
 
                   LinearLayout brand = new LinearLayout(this);
-                  brand.setOrientation(LinearLayout.HORIZONTAL);
+                  brand.setOrientation(LinearLayout.VERTICAL);
                   brand.setGravity(Gravity.CENTER);
-                  TextView tvMark = label("▶", 25);
-                  tvMark.setGravity(Gravity.CENTER);
-                  tvMark.setTextColor(WHITE);
+                  TextView mark = label("▶", 27);
+                  mark.setTextColor(0xffffffff);
+                  mark.setGravity(Gravity.CENTER);
                   GradientDrawable markBg = new GradientDrawable(
                       GradientDrawable.Orientation.TL_BR,
-                      new int[]{0xffa000ff, 0xff087dff});
-                  markBg.setCornerRadius(dp(15));
-                  markBg.setStroke(dp(1), 0xffb79aff);
-                  tvMark.setBackground(markBg);
-                  brand.addView(tvMark, new LinearLayout.LayoutParams(dp(54), dp(48)));
+                      new int[]{0xff087dff, 0xffe51d43});
+                  markBg.setCornerRadius(dp(16));
+                  markBg.setStroke(dp(1), 0xff8bc5ff);
+                  mark.setBackground(markBg);
+                  brand.addView(mark, new LinearLayout.LayoutParams(dp(58), dp(48)));
 
-                  LinearLayout brandText = new LinearLayout(this);
-                  brandText.setOrientation(LinearLayout.VERTICAL);
-                  brandText.setPadding(dp(12), 0, 0, 0);
-                  TextView brandName = label("DESOSIRRI", 27);
+                  TextView brandName = label("DESOSIRRI IPTV", 27);
                   brandName.setTypeface(null, 1);
-                  brandText.addView(brandName);
-                  TextView brandIptv = label("IPTV  •  PREMIUM PLAYER", 12);
-                  brandIptv.setTextColor(0xffc5b5ff);
-                  brandText.addView(brandIptv);
-                  brand.addView(brandText);
-                  FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(
-                      -2, -2, Gravity.CENTER);
-                  hero.addView(brand, bp);
-                  LinearLayout.LayoutParams heroLp = match(dp(142));
-                  heroLp.bottomMargin = dp(12);
+                  brandName.setTextColor(WHITE);
+                  brandName.setGravity(Gravity.CENTER);
+                  LinearLayout.LayoutParams nameLp = match(dp(42));
+                  nameLp.topMargin = dp(5);
+                  brand.addView(brandName, nameLp);
+
+                  TextView brandSub = label("PREMIUM IPTV PLAYER  •  VERSION 3.4", 11);
+                  brandSub.setTextColor(0xff8fc7ff);
+                  brandSub.setGravity(Gravity.CENTER);
+                  brand.addView(brandSub, match(dp(25)));
+
+                  hero.addView(brand, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+                  LinearLayout.LayoutParams heroLp = match(dp(145));
+                  heroLp.bottomMargin = dp(13);
                   root.addView(hero, heroLp);
 
-                  TextView sub = label("PREMIUM IPTV PLAYER  •  VERSION 3.4", 11);
-                  sub.setTextColor(0xffaebfff);
-                  sub.setGravity(Gravity.CENTER);
-                  root.addView(sub, match(dp(22)));
-
-                  TextView heading = label("Iniciar sesión con Xtream Codes", 17);
+                  TextView heading = label("Iniciar sesión con Xtream Codes", 18);
                   heading.setTypeface(null, 1);
+                  heading.setTextColor(WHITE);
                   heading.setGravity(Gravity.CENTER);
-                  LinearLayout.LayoutParams hp = match(dp(42));
-                  hp.topMargin = dp(4);
-                  root.addView(heading, hp);
+                  LinearLayout.LayoutParams headingLp = match(dp(43));
+                  root.addView(heading, headingLp);
 
                   serverInput = field("URL del servidor (http://...)", false);
                   userInput = field("Usuario", false);
                   passInput = field("Contraseña", true);
-                  serverInput.setHintTextColor(0xffa8b2d1);
-                  userInput.setHintTextColor(0xffa8b2d1);
-                  passInput.setHintTextColor(0xffa8b2d1);
+                  serverInput.setHintTextColor(0xffaab8ce);
+                  userInput.setHintTextColor(0xffaab8ce);
+                  passInput.setHintTextColor(0xffaab8ce);
 
                   LinearLayout serverRow = loginField("▤", serverInput);
                   LinearLayout userRow = loginField("●", userInput);
                   LinearLayout passRow = loginField("▣", passInput);
-                  LinearLayout.LayoutParams fieldLp = match(dp(54));
-                  fieldLp.topMargin = dp(9);
+                  serverRow.setBackground(outlined(0xff0b1428, 0xff167bff, 18));
+                  userRow.setBackground(outlined(0xff0b1428, 0xff167bff, 18));
+                  passRow.setBackground(outlined(0xff170e1c, 0xffe52b50, 18));
+
+                  LinearLayout.LayoutParams fieldLp = match(dp(55));
+                  fieldLp.topMargin = dp(10);
                   root.addView(serverRow, fieldLp);
-                  LinearLayout.LayoutParams userLp = match(dp(54));
-                  userLp.topMargin = dp(9);
+                  LinearLayout.LayoutParams userLp = match(dp(55));
+                  userLp.topMargin = dp(10);
                   root.addView(userRow, userLp);
-                  LinearLayout.LayoutParams passLp = match(dp(54));
-                  passLp.topMargin = dp(9);
+                  LinearLayout.LayoutParams passLp = match(dp(55));
+                  passLp.topMargin = dp(10);
                   root.addView(passRow, passLp);
 
-                  Button connect = btn("CONECTAR");
-                  connect.setTextSize(16);
+                  Button connect = btn("▶   CONECTAR");
+                  connect.setTextSize(17);
                   connect.setTypeface(null, 1);
-                  connect.setBackground(premiumButtonBackground());
-                  LinearLayout.LayoutParams cp = match(dp(56));
-                  cp.topMargin = dp(15);
+                  connect.setTextColor(WHITE);
+                  GradientDrawable connectBg = new GradientDrawable(
+                      GradientDrawable.Orientation.LEFT_RIGHT,
+                      new int[]{0xffe51d43, 0xffb50930});
+                  connectBg.setCornerRadius(dp(19));
+                  connectBg.setStroke(dp(2), 0xff2685ff);
+                  connect.setBackground(connectBg);
+                  LinearLayout.LayoutParams cp = match(dp(57));
+                  cp.topMargin = dp(17);
                   root.addView(connect, cp);
 
                   status = label("", 13);
                   status.setGravity(Gravity.CENTER);
-                  root.addView(status, match(dp(22)));
+                  status.setTextColor(0xffff7187);
+                  root.addView(status, match(dp(24)));
 
                   connect.setOnClickListener(v -> {
                       String u = serverInput.getText().toString().trim();
                       String n = userInput.getText().toString().trim();
                       String p = passInput.getText().toString().trim();
-
                       if (!(u.startsWith("http://") || u.startsWith("https://"))
                           || n.isEmpty() || p.isEmpty()) {
                           status.setText(tr("Revisa el URL, usuario y contraseña."));
                           return;
                       }
-
                       base = u.replaceAll("/+$", "");
                       user = n;
                       pass = p;
@@ -3610,19 +3614,21 @@ jobs:
                       login(connect);
                   });
 
-                  Button playlists = btn("MIS PLAYLISTS");
+                  Button playlists = btn("☷   MIS PLAYLISTS");
                   playlists.setTextSize(14);
-                  playlists.setBackground(outlined(0xff101a38, 0xff6b4cff, 20));
+                  playlists.setTextColor(WHITE);
+                  playlists.setBackground(outlined(0xff101a30, 0xff167bff, 19));
                   LinearLayout.LayoutParams lp = match(dp(49));
-                  lp.topMargin = dp(7);
+                  lp.topMargin = dp(9);
                   root.addView(playlists, lp);
                   playlists.setOnClickListener(v -> showPlaylists());
 
-                  Button languageButton = btn("Idioma / Language");
+                  Button languageButton = btn("◎   Idioma / Language");
                   languageButton.setTextSize(13);
-                  languageButton.setBackground(outlined(0xff101a38, 0xff345dba, 20));
-                  LinearLayout.LayoutParams languageLp = match(dp(44));
-                  languageLp.topMargin = dp(8);
+                  languageButton.setTextColor(WHITE);
+                  languageButton.setBackground(outlined(0xff17101c, 0xffe52b50, 19));
+                  LinearLayout.LayoutParams languageLp = match(dp(45));
+                  languageLp.topMargin = dp(9);
                   root.addView(languageButton, languageLp);
                   languageButton.setOnClickListener(v -> {
                       String oldUrl = serverInput.getText().toString();
@@ -3645,9 +3651,9 @@ jobs:
 
                   TextView footer = label("Tu entretenimiento, a tu manera.", 12);
                   footer.setGravity(Gravity.CENTER);
-                  footer.setTextColor(0xffaeb8d4);
+                  footer.setTextColor(0xffaab8ce);
                   LinearLayout.LayoutParams fp = match(dp(34));
-                  fp.topMargin = dp(5);
+                  fp.topMargin = dp(7);
                   root.addView(footer, fp);
               }
 
