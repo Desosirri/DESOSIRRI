@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 3.7
+name: Build DESOSIRRI IPTV 3.8
 
 on:
   workflow_dispatch:
@@ -3110,7 +3110,7 @@ jobs:
                   minSdk 23
                   targetSdk 28
                   versionCode 19
-                  versionName '3.7'
+                  versionName '3.8'
               }
           }
 
@@ -3960,7 +3960,7 @@ jobs:
                   logout.setOnClickListener(v -> showLogin());
               }
 
-              // Texto metalico 3D: extrusion oscura + brillo degradado + reflejo.
+              // Texto metalico 3D nitido: extrusion corta y cara metalica degradada.
               class MetalTextView extends TextView {
                   final boolean redAccent;
                   MetalTextView(Context context, String value, int size, boolean red) {
@@ -3970,35 +3970,51 @@ jobs:
                       setTextSize(size);
                       setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
                       setIncludeFontPadding(true);
+                      setTextColor(Color.WHITE);
                       setLayerType(View.LAYER_TYPE_SOFTWARE, null);
-                      setShadowLayer(dp(3), dp(1), dp(2), red ? 0xff5b0018 : 0xff001b55);
+                      setShadowLayer(0, 0, 0, Color.TRANSPARENT);
                   }
 
                   @Override protected void onDraw(Canvas canvas) {
+                      android.text.Layout textLayout = getLayout();
+                      if (textLayout == null) {
+                          super.onDraw(canvas);
+                          return;
+                      }
                       android.text.TextPaint paint = getPaint();
                       android.graphics.Shader oldShader = paint.getShader();
                       android.graphics.Paint.Style oldStyle = paint.getStyle();
-                      int oldColor = getCurrentTextColor();
-                      float w = Math.max(1, getWidth());
-                      float h = Math.max(1, getHeight());
-                      int dark = redAccent ? 0xff65001c : 0xff18243c;
+                      int oldColor = paint.getColor();
+                      float x = getCompoundPaddingLeft();
+                      float y = getExtendedPaddingTop() - getScrollY();
+
                       paint.setShader(null);
                       paint.setStyle(android.graphics.Paint.Style.FILL);
-                      paint.setColor(dark);
-                      for (int i = 6; i >= 1; i--) {
+                      // Extrusion oscura compacta: da profundidad sin desenfocar las letras.
+                      int[] depth = redAccent
+                          ? new int[]{0xff3b0012, 0xff580019, 0xff790022, 0xff92002b}
+                          : new int[]{0xff101a2b, 0xff1b2b43, 0xff263c59, 0xff354d6b};
+                      for (int i = depth.length - 1; i >= 0; i--) {
+                          paint.setColor(depth[i]);
                           canvas.save();
-                          canvas.translate(dp(i * 0.55f), dp(i * 0.65f));
-                          super.onDraw(canvas);
+                          canvas.translate(x + dp((i + 1) * 0.65f), y + dp((i + 1) * 0.65f));
+                          textLayout.draw(canvas);
                           canvas.restore();
                       }
+
+                      // Cara frontal brillante y definida.
                       int[] colors = redAccent
-                          ? new int[]{0xffffb0bd, 0xffff3158, 0xffa9002d, 0xffff6680}
-                          : new int[]{0xffffffff, 0xffdceaff, 0xff8298b8, 0xffffffff};
+                          ? new int[]{0xffffe2e7, 0xffff7189, 0xffed123f, 0xffa9002d}
+                          : new int[]{0xffffffff, 0xffedf5ff, 0xffaebed3, 0xfff9fcff};
                       paint.setColor(Color.WHITE);
-                      paint.setShader(new android.graphics.LinearGradient(0, 0, 0, h,
-                          colors, null, android.graphics.Shader.TileMode.CLAMP));
-                      paint.setStyle(android.graphics.Paint.Style.FILL);
-                      super.onDraw(canvas);
+                      paint.setShader(new android.graphics.LinearGradient(
+                          0, 0, 0, Math.max(1, getHeight()), colors, null,
+                          android.graphics.Shader.TileMode.CLAMP));
+                      canvas.save();
+                      canvas.translate(x, y);
+                      textLayout.draw(canvas);
+                      canvas.restore();
+
                       paint.setShader(oldShader);
                       paint.setStyle(oldStyle);
                       paint.setColor(oldColor);
