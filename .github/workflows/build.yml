@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 4.3
+name: Build DESOSIRRI IPTV 4.5 - FAVORITOS
 
 on:
   workflow_dispatch:
@@ -3908,8 +3908,7 @@ jobs:
                   addSideItem(sideItems, "▣", "Live TV", false, () -> openSection("live"));
                   addSideItem(sideItems, "◉", "Películas", false, () -> openSection("vod"));
                   addSideItem(sideItems, "▤", "Series", false, () -> openSection("series"));
-                  addSideItem(sideItems, "★", "Favoritos", false, () ->
-                      Toast.makeText(this, tr("Favoritos"), Toast.LENGTH_SHORT).show());
+                  addSideItem(sideItems, "★", "Favoritos", false, () -> showFavorites());
                   addSideItem(sideItems, "◴", "Catch Up", false, () -> showCatchUp());
                   addSideItem(sideItems, "⚙", "Ajustes", false, () -> showSettings());
                   addSideItem(sideItems, "☷", "Playlists", false, () -> showPlaylists());
@@ -4608,6 +4607,110 @@ jobs:
                   renderItems();
               }
 
+              JSONArray savedFavorites() {
+                  try { return new JSONArray(getPreferences(0).getString("saved_favorites", "[]")); }
+                  catch (Exception e) { return new JSONArray(); }
+              }
+
+              boolean isFavorite(String key) {
+                  JSONArray all = savedFavorites();
+                  for (int i = 0; i < all.length(); i++) {
+                      JSONObject f = all.optJSONObject(i);
+                      if (f != null && key.equals(f.optString("key"))) return true;
+                  }
+                  return false;
+              }
+
+              void toggleFavorite(String key, String name, String url, TextView star) {
+                  try {
+                      JSONArray old = savedFavorites();
+                      JSONArray next = new JSONArray();
+                      boolean removed = false;
+                      for (int i = 0; i < old.length(); i++) {
+                          JSONObject f = old.optJSONObject(i);
+                          if (f == null) continue;
+                          if (key.equals(f.optString("key"))) { removed = true; continue; }
+                          next.put(f);
+                      }
+                      if (!removed) {
+                          JSONObject f = new JSONObject();
+                          f.put("key", key);
+                          f.put("name", name);
+                          f.put("url", enc(url));
+                          next.put(f);
+                      }
+                      getPreferences(0).edit().putString("saved_favorites", next.toString()).apply();
+                      if (star != null) star.setText(removed ? "☆" : "★");
+                      Toast.makeText(this, removed
+                          ? (language.equals("en") ? "Removed from favorites" : "Quitado de favoritos")
+                          : (language.equals("en") ? "Added to favorites" : "Agregado a favoritos"),
+                          Toast.LENGTH_SHORT).show();
+                  } catch (Exception e) {
+                      Toast.makeText(this, "No se pudo guardar el favorito.", Toast.LENGTH_SHORT).show();
+                  }
+              }
+
+              String favoriteKey(String source, String id) {
+                  return source + ":" + id;
+              }
+
+              void showFavorites() {
+                  releasePlayer();
+                  baseScreen();
+                  TextView title = label(language.equals("en") ? "★ MY FAVORITES" : "★ MIS FAVORITOS", 21);
+                  title.setTypeface(null, Typeface.BOLD);
+                  title.setGravity(Gravity.CENTER);
+                  root.addView(title, match(dp(42)));
+                  count = label("", 12);
+                  root.addView(count, match(dp(28)));
+                  ScrollView scroll = new ScrollView(this);
+                  listArea = new LinearLayout(this);
+                  listArea.setOrientation(LinearLayout.VERTICAL);
+                  scroll.addView(listArea);
+                  root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+                  Button back = btn(language.equals("en") ? "BACK TO MENU" : "VOLVER AL MENÚ");
+                  LinearLayout.LayoutParams backLp = match(dp(44));
+                  backLp.topMargin = dp(8);
+                  root.addView(back, backLp);
+                  back.setOnClickListener(v -> showHome());
+                  JSONArray all = savedFavorites();
+                  count.setText(all.length() + (language.equals("en") ? " saved channels" : " canales guardados"));
+                  if (all.length() == 0) {
+                      TextView empty = label(language.equals("en") ? "You have no favorite channels yet." : "Todavía no tienes canales favoritos.", 14);
+                      empty.setGravity(Gravity.CENTER);
+                      listArea.addView(empty, match(dp(90)));
+                      return;
+                  }
+                  for (int i = 0; i < all.length(); i++) {
+                      JSONObject f = all.optJSONObject(i);
+                      if (f == null) continue;
+                      final String key = f.optString("key");
+                      final String name = f.optString("name", "Canal");
+                      final String encryptedUrl = f.optString("url", "");
+                      LinearLayout row = new LinearLayout(this);
+                      row.setGravity(Gravity.CENTER_VERTICAL);
+                      row.setPadding(dp(12), dp(8), dp(10), dp(8));
+                      row.setBackground(shape(PANEL, 12));
+                      TextView play = label("▶  " + name, 14);
+                      play.setMaxLines(2);
+                      row.addView(play, new LinearLayout.LayoutParams(0, dp(42), 1));
+                      TextView remove = label("★", 23);
+                      remove.setTextColor(0xffffd54f);
+                      row.addView(remove, new LinearLayout.LayoutParams(dp(42), dp(42)));
+                      LinearLayout.LayoutParams rowLp = match(dp(58));
+                      rowLp.bottomMargin = dp(6);
+                      listArea.addView(row, rowLp);
+                      row.setOnClickListener(v -> {
+                          try { playUrl(dec(encryptedUrl), name); }
+                          catch (Exception e) { Toast.makeText(this, "No se pudo abrir este canal favorito.", Toast.LENGTH_SHORT).show(); }
+                      });
+                      remove.setOnClickListener(v -> {
+                          toggleFavorite(key, name, "", null);
+                          showFavorites();
+                      });
+                  }
+              }
+
               ArrayList<JSONObject> currentItems() {
                   if (currentSection.equals("live")) return liveStreams;
                   if (currentSection.equals("vod")) return vodStreams;
@@ -4692,6 +4795,20 @@ jobs:
                   TextView play = label("VER",11);
                   play.setTextColor(0xffa889ff);
                   row.addView(play);
+
+                  String streamId = item.optString("stream_id", item.optString("num", ""));
+                  String ext = item.optString("container_extension", "ts");
+                  String directStreamUrl = item.optString("direct_source", "");
+                  final String streamUrl = directStreamUrl.isEmpty()
+                      ? base + "/live/" + user + "/" + pass + "/" + streamId + "." + ext
+                      : directStreamUrl;
+                  String favKey = favoriteKey("xtream", base + "|" + user + "|" + streamId);
+                  TextView star = label(isFavorite(favKey) ? "★" : "☆", 23);
+                  star.setTextColor(0xffffd54f);
+                  LinearLayout.LayoutParams starLp = new LinearLayout.LayoutParams(dp(36), dp(40));
+                  starLp.leftMargin = dp(8);
+                  row.addView(star, starLp);
+                  star.setOnClickListener(v -> toggleFavorite(favKey, name, streamUrl, star));
 
                   LinearLayout.LayoutParams lp = match(dp(57));
                   lp.bottomMargin = dp(6);
@@ -5398,17 +5515,26 @@ jobs:
                       if (group.isEmpty() || group.equalsIgnoreCase("undefined")) group = "Otros";
                       if (!filter.isEmpty() && !name.toLowerCase(java.util.Locale.ROOT).contains(filter)
                           && !group.toLowerCase(java.util.Locale.ROOT).contains(filter)) continue;
-                      TextView row = label("▶  " + name + "\n" + group, 13);
-                      row.setTextColor(WHITE);
-                      row.setPadding(dp(12), dp(8), dp(10), dp(8));
+                      LinearLayout row = new LinearLayout(this);
+                      row.setGravity(Gravity.CENTER_VERTICAL);
+                      row.setPadding(dp(12), dp(5), dp(8), dp(5));
                       row.setBackground(outlined(0xff101a30, 0xff385b9a, 10));
+                      TextView channelText = label("▶  " + name + "\n" + group, 13);
+                      channelText.setTextColor(WHITE);
+                      row.addView(channelText, new LinearLayout.LayoutParams(0, dp(44), 1));
+                      final String selectedName = name;
+                      final String streamUrl = item.optString("direct_source", "");
+                      String favKey = favoriteKey("m3u", streamUrl);
+                      TextView star = label(isFavorite(favKey) ? "★" : "☆", 23);
+                      star.setTextColor(0xffffd54f);
+                      row.addView(star, new LinearLayout.LayoutParams(dp(38), dp(44)));
+                      star.setOnClickListener(v -> toggleFavorite(favKey, selectedName, streamUrl, star));
                       LinearLayout.LayoutParams lp = match(dp(54));
                       lp.bottomMargin = dp(5);
                       listArea.addView(row, lp);
-                      final String selectedName = name;
-                      row.setOnClickListener(v -> {
+                      channelText.setOnClickListener(v -> {
                           if (m3uNowPlaying != null) m3uNowPlaying.setText("REPRODUCIENDO: " + selectedName);
-                          playUrl(item.optString("direct_source"), selectedName);
+                          playUrl(streamUrl, selectedName);
                       });
                   }
                   if (visibleM3U == 0) {
