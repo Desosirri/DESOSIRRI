@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 3.6
+name: Build DESOSIRRI IPTV 3.7
 
 on:
   workflow_dispatch:
@@ -3109,8 +3109,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 18
-                  versionName '3.6'
+                  versionCode 19
+                  versionName '3.7'
               }
           }
 
@@ -3862,11 +3862,7 @@ jobs:
                   LinearLayout header = new LinearLayout(this);
                   header.setGravity(Gravity.CENTER_VERTICAL);
                   header.setOrientation(LinearLayout.HORIZONTAL);
-                  TextView brand = label("DESOSIRRI", 21);
-                  brand.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
-                  brand.setTextColor(0xfff7fbff);
-                  brand.setShadowLayer(dp(2), dp(2), dp(3), 0xff087dff);
-                  brand.setShadowLayer(dp(4), dp(-1), dp(2), 0xffe51b43);
+                  TextView brand = metalText("DESOSIRRI", 21, false);
                   header.addView(brand, new LinearLayout.LayoutParams(0, dp(32), 1));
 
                   Button lang = btn("◎ " + (language.equals("en") ? "EN" : "ES") + " ▾");
@@ -3922,19 +3918,11 @@ jobs:
                   welcome.setShadowLayer(dp(4), dp(2), dp(3), 0xff075cff);
                   heroText.addView(welcome, match(dp(38)));
 
-                  TextView heroTitle = label("DESOSIRRI", 30);
-                  heroTitle.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
-                  heroTitle.setTextColor(0xfff4f8ff);
-                  heroTitle.setShadowLayer(dp(2), dp(2), dp(3), 0xff087dff);
-                  heroTitle.setShadowLayer(dp(5), dp(-1), dp(3), 0xffe51b43);
+                  TextView heroTitle = metalText("DESOSIRRI", 30, false);
                   heroTitle.setTextScaleX(0.92f);
                   heroText.addView(heroTitle, match(dp(43)));
 
-                  TextView iptv = label("IPTV", 39);
-                  iptv.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
-                  iptv.setTextColor(0xffff173e);
-                  iptv.setShadowLayer(dp(2), dp(2), dp(3), 0xff087dff);
-                  iptv.setShadowLayer(dp(5), dp(-1), dp(3), 0xff7b001d);
+                  TextView iptv = metalText("IPTV", 39, true);
                   heroText.addView(iptv, match(dp(49)));
 
                   TextView welcomeSub = label("Tu entretenimiento,\na tu manera.", 17);
@@ -3970,6 +3958,55 @@ jobs:
                   logout.setShadowLayer(dp(2), 0, 0, 0xff087dff);
                   main.addView(logout, match(dp(30)));
                   logout.setOnClickListener(v -> showLogin());
+              }
+
+              // Texto metalico 3D: extrusion oscura + brillo degradado + reflejo.
+              class MetalTextView extends TextView {
+                  final boolean redAccent;
+                  MetalTextView(Context context, String value, int size, boolean red) {
+                      super(context);
+                      redAccent = red;
+                      setText(value);
+                      setTextSize(size);
+                      setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
+                      setIncludeFontPadding(true);
+                      setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                      setShadowLayer(dp(3), dp(1), dp(2), red ? 0xff5b0018 : 0xff001b55);
+                  }
+
+                  @Override protected void onDraw(Canvas canvas) {
+                      android.text.TextPaint paint = getPaint();
+                      android.graphics.Shader oldShader = paint.getShader();
+                      android.graphics.Paint.Style oldStyle = paint.getStyle();
+                      int oldColor = getCurrentTextColor();
+                      float w = Math.max(1, getWidth());
+                      float h = Math.max(1, getHeight());
+                      int dark = redAccent ? 0xff65001c : 0xff18243c;
+                      paint.setShader(null);
+                      paint.setStyle(android.graphics.Paint.Style.FILL);
+                      paint.setColor(dark);
+                      for (int i = 6; i >= 1; i--) {
+                          canvas.save();
+                          canvas.translate(dp(i * 0.55f), dp(i * 0.65f));
+                          super.onDraw(canvas);
+                          canvas.restore();
+                      }
+                      int[] colors = redAccent
+                          ? new int[]{0xffffb0bd, 0xffff3158, 0xffa9002d, 0xffff6680}
+                          : new int[]{0xffffffff, 0xffdceaff, 0xff8298b8, 0xffffffff};
+                      paint.setColor(Color.WHITE);
+                      paint.setShader(new android.graphics.LinearGradient(0, 0, 0, h,
+                          colors, null, android.graphics.Shader.TileMode.CLAMP));
+                      paint.setStyle(android.graphics.Paint.Style.FILL);
+                      super.onDraw(canvas);
+                      paint.setShader(oldShader);
+                      paint.setStyle(oldStyle);
+                      paint.setColor(oldColor);
+                  }
+              }
+
+              TextView metalText(String value, int size, boolean redAccent) {
+                  return new MetalTextView(this, value, size, redAccent);
               }
 
               void addHomeStat(LinearLayout parent, String title, String value, int accent) {
@@ -5039,5 +5076,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-3.6
+          name: DESOSIRRI-IPTV-APK-3.7
           path: app/build/outputs/apk/debug/app-debug.apk
