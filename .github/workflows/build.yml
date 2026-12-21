@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 4.6 - GUÍA TV
+name: Build DESOSIRRI IPTV 4.8 - GUÍA TV M3U XMLTV
 
 on:
   workflow_dispatch:
@@ -3214,6 +3214,7 @@ jobs:
               static final int M3U_PICK_REQUEST = 739;
               ArrayList<JSONObject> m3uEntries = new ArrayList<>();
               String m3uPlaylistName = "Lista M3U";
+              String m3uXmltvUrl = "";
               boolean showingCountries = true;
               String language = "es";
 
@@ -5522,6 +5523,11 @@ jobs:
                   m3uLoadPanel.setOrientation(LinearLayout.VERTICAL);
                   EditText urlInput = field("Pega aquí tu URL M3U (http:// o https://)", false);
                   m3uLoadPanel.addView(urlInput, match(dp(46)));
+                  EditText xmltvInput = field("URL de guía XMLTV (opcional)", false);
+                  xmltvInput.setText(m3uXmltvUrl);
+                  LinearLayout.LayoutParams xmltvLp = match(dp(42));
+                  xmltvLp.topMargin = dp(5);
+                  m3uLoadPanel.addView(xmltvInput, xmltvLp);
                   Button loadUrl = btn("CARGAR URL M3U");
                   LinearLayout.LayoutParams urlLp = match(dp(42));
                   urlLp.topMargin = dp(5);
@@ -5582,6 +5588,7 @@ jobs:
                   });
                   loadUrl.setOnClickListener(v -> {
                       String url = urlInput.getText().toString().trim();
+                      m3uXmltvUrl = xmltvInput.getText().toString().trim();
                       if (!(url.startsWith("http://") || url.startsWith("https://"))) {
                           status.setText("Introduce una URL M3U válida.");
                           return;
@@ -5589,6 +5596,7 @@ jobs:
                       loadM3UFromUrl(url);
                   });
                   chooseFile.setOnClickListener(v -> {
+                      m3uXmltvUrl = xmltvInput.getText().toString().trim();
                       Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                       intent.addCategory(Intent.CATEGORY_OPENABLE);
                       intent.setType("*/*");
@@ -5662,11 +5670,16 @@ jobs:
                   String name = "Canal";
                   String group = "Otros";
                   String logo = "";
+                  String tvgId = "";
                   boolean hasInfo = false;
                   for (String raw : lines) {
                       String line = raw.trim();
                       if (line.isEmpty()) continue;
-                      if (line.startsWith("#EXTINF:")) {
+                      if (line.startsWith("#EXTM3U")) {
+                          java.util.regex.Matcher em = java.util.regex.Pattern
+                              .compile("(?:url-tvg|x-tvg-url)=\"([^\"]*)\"", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(line);
+                          if (em.find() && m3uXmltvUrl.isEmpty()) m3uXmltvUrl = em.group(1).trim();
+                      } else if (line.startsWith("#EXTINF:")) {
                           int comma = line.lastIndexOf(',');
                           name = comma >= 0 && comma + 1 < line.length()
                               ? line.substring(comma + 1).trim() : "Canal";
@@ -5676,6 +5689,9 @@ jobs:
                           java.util.regex.Matcher lm = java.util.regex.Pattern
                               .compile("tvg-logo=\\\"([^\\\"]*)\\\"", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(line);
                           logo = lm.find() ? lm.group(1) : "";
+                          java.util.regex.Matcher tm = java.util.regex.Pattern
+                              .compile("tvg-id=\"([^\"]*)\"", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(line);
+                          tvgId = tm.find() ? tm.group(1).trim() : "";
                           hasInfo = true;
                       } else if (!line.startsWith("#") && hasInfo
                           && (line.startsWith("http://") || line.startsWith("https://"))) {
@@ -5683,6 +5699,7 @@ jobs:
                           item.put("name", name);
                           item.put("category_name", group);
                           item.put("stream_icon", logo);
+                          item.put("tvg_id", tvgId);
                           item.put("direct_source", line);
                           result.add(item);
                           hasInfo = false;
@@ -5690,6 +5707,116 @@ jobs:
                   }
                   if (result.isEmpty()) throw new Exception("No se encontraron canales. Comprueba que sea una lista M3U válida.");
                   return result;
+              }
+
+              String xmltvTime(String raw) {
+                  if (raw == null || raw.trim().isEmpty()) return "";
+                  try {
+                      java.text.SimpleDateFormat parser = new java.text.SimpleDateFormat("yyyyMMddHHmmss Z", Locale.US);
+                      Date date = parser.parse(raw.trim());
+                      if (date != null) return new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(date);
+                  } catch (Exception ignored) {}
+                  try {
+                      java.text.SimpleDateFormat parser = new java.text.SimpleDateFormat("yyyyMMddHHmmss", Locale.US);
+                      Date date = parser.parse(raw.trim().substring(0, Math.min(14, raw.trim().length())));
+                      if (date != null) return new java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(date);
+                  } catch (Exception ignored) {}
+                  return raw;
+              }
+
+              void showM3UEpg(JSONObject channel) {
+                  String channelName = channel.optString("name", "Canal");
+                  String tvgId = channel.optString("tvg_id", "").trim();
+                  if (tvgId.isEmpty()) {
+                      new AlertDialog.Builder(this).setTitle("Guía TV · " + channelName)
+                          .setMessage("Este canal no tiene tvg-id en la lista M3U. Se necesita ese identificador para relacionarlo con la guía XMLTV.")
+                          .setPositiveButton("Cerrar", null).show();
+                      return;
+                  }
+                  if (m3uXmltvUrl.isEmpty()) {
+                      new AlertDialog.Builder(this).setTitle("Guía TV · " + channelName)
+                          .setMessage("No se encontró una dirección XMLTV. Añade la URL de guía XMLTV en la sección M3U y vuelve a intentarlo.")
+                          .setPositiveButton("Cerrar", null).show();
+                      return;
+                  }
+                  Toast.makeText(this, "Consultando guía XMLTV...", Toast.LENGTH_SHORT).show();
+                  final String selectedId = tvgId;
+                  executor.execute(() -> {
+                      try {
+                          HttpURLConnection connection = (HttpURLConnection)new URL(m3uXmltvUrl).openConnection();
+                          connection.setConnectTimeout(20000);
+                          connection.setReadTimeout(45000);
+                          connection.setRequestProperty("User-Agent", "DESOSIRRI IPTV");
+                          InputStream input = connection.getInputStream();
+                          BufferedInputStream buffered = new BufferedInputStream(input);
+                          buffered.mark(2);
+                          int b1 = buffered.read(); int b2 = buffered.read(); buffered.reset();
+                          if (b1 == 0x1f && b2 == 0x8b) input = new java.util.zip.GZIPInputStream(buffered);
+                          else input = buffered;
+                          org.xmlpull.v1.XmlPullParser parser = android.util.Xml.newPullParser();
+                          parser.setInput(input, "UTF-8");
+                          ArrayList<JSONObject> found = new ArrayList<>();
+                          int event = parser.getEventType();
+                          String programmeChannel = "", startRaw = "", stopRaw = "", titleText = "", descText = "";
+                          boolean inProgramme = false;
+                          while (event != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                              if (event == org.xmlpull.v1.XmlPullParser.START_TAG) {
+                                  String tag = parser.getName();
+                                  if ("programme".equals(tag)) {
+                                      inProgramme = true;
+                                      programmeChannel = parser.getAttributeValue(null, "channel");
+                                      startRaw = parser.getAttributeValue(null, "start");
+                                      stopRaw = parser.getAttributeValue(null, "stop");
+                                      titleText = ""; descText = "";
+                                  } else if (inProgramme && "title".equals(tag)) {
+                                      titleText = parser.nextText();
+                                  } else if (inProgramme && "desc".equals(tag)) {
+                                      descText = parser.nextText();
+                                  }
+                              } else if (event == org.xmlpull.v1.XmlPullParser.END_TAG && "programme".equals(parser.getName())) {
+                                  if (selectedId.equals(programmeChannel)) {
+                                      JSONObject item = new JSONObject();
+                                      item.put("title", titleText); item.put("description", descText);
+                                      item.put("start_raw", startRaw); item.put("stop_raw", stopRaw);
+                                      found.add(item);
+                                  }
+                                  inProgramme = false;
+                              }
+                              event = parser.next();
+                          }
+                          input.close(); connection.disconnect();
+                          handler.post(() -> {
+                              if (found.isEmpty()) {
+                                  new AlertDialog.Builder(this).setTitle("Guía TV · " + channelName)
+                                      .setMessage("No se encontró programación XMLTV para tvg-id: " + selectedId)
+                                      .setPositiveButton("Cerrar", null).show();
+                                  return;
+                              }
+                              String[] labels = new String[found.size()];
+                              for (int i = 0; i < found.size(); i++) {
+                                  JSONObject item = found.get(i);
+                                  labels[i] = xmltvTime(item.optString("start_raw", "")) + " - "
+                                      + xmltvTime(item.optString("stop_raw", "")) + "\n" + item.optString("title", "Programa");
+                              }
+                              JSONObject[] items = found.toArray(new JSONObject[0]);
+                              new AlertDialog.Builder(this).setTitle("Guía TV · " + channelName)
+                                  .setItems(labels, (dialog, which) -> {
+                                      JSONObject selected = items[which];
+                                      String desc = selected.optString("description", "").trim();
+                                      String details = "Canal: " + channelName + "\nHorario: "
+                                          + xmltvTime(selected.optString("start_raw", "")) + " - "
+                                          + xmltvTime(selected.optString("stop_raw", ""))
+                                          + (desc.isEmpty() ? "\n\nEl proveedor no proporcionó una descripción." : "\n\n" + desc);
+                                      new AlertDialog.Builder(this).setTitle(selected.optString("title", "Programa"))
+                                          .setMessage(details).setPositiveButton("Cerrar", null).show();
+                                  }).setNegativeButton("Cerrar", null).show();
+                          });
+                      } catch (Exception e) {
+                          handler.post(() -> new AlertDialog.Builder(this).setTitle("Guía TV · " + channelName)
+                              .setMessage("No se pudo leer la guía XMLTV: " + e.getMessage())
+                              .setPositiveButton("Cerrar", null).show());
+                      }
+                  });
               }
 
               void acceptM3U(ArrayList<JSONObject> parsed, String source) {
@@ -5734,6 +5861,11 @@ jobs:
                       row.addView(channelText, new LinearLayout.LayoutParams(0, dp(44), 1));
                       final String selectedName = name;
                       final String streamUrl = item.optString("direct_source", "");
+                      TextView guideButton = label("GUÍA", 10);
+                      guideButton.setTextColor(0xff27d9ff);
+                      guideButton.setGravity(Gravity.CENTER);
+                      row.addView(guideButton, new LinearLayout.LayoutParams(dp(48), dp(44)));
+                      guideButton.setOnClickListener(v -> showM3UEpg(item));
                       String favKey = favoriteKey("m3u", streamUrl);
                       TextView star = label(isFavorite(favKey) ? "★" : "☆", 23);
                       star.setTextColor(0xffffd54f);
@@ -5950,5 +6082,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-4.6
+          name: DESOSIRRI-IPTV-APK-4.8
           path: app/build/outputs/apk/debug/app-debug.apk
