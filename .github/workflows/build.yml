@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 4.5 - FAVORITOS
+name: Build DESOSIRRI IPTV 4.6 - GUÍA TV
 
 on:
   workflow_dispatch:
@@ -3754,6 +3754,71 @@ jobs:
                   return new JSONArray(out.toString("UTF-8").trim());
               }
 
+              JSONObject requestEpg(String streamId) throws Exception {
+                  String url = base + "/player_api.php?username="
+                      + URLEncoder.encode(user, "UTF-8")
+                      + "&password=" + URLEncoder.encode(pass, "UTF-8")
+                      + "&action=get_short_epg&stream_id="
+                      + URLEncoder.encode(streamId, "UTF-8")
+                      + "&limit=4";
+
+                  HttpURLConnection c = (HttpURLConnection)new URL(url).openConnection();
+                  c.setRequestMethod("GET");
+                  c.setConnectTimeout(20000);
+                  c.setReadTimeout(30000);
+                  c.setRequestProperty("User-Agent", "DESOSIRRI IPTV");
+                  c.setRequestProperty("Accept", "application/json");
+
+                  int code = c.getResponseCode();
+                  InputStream in = code >= 200 && code < 300
+                      ? c.getInputStream() : c.getErrorStream();
+                  ByteArrayOutputStream out = new ByteArrayOutputStream();
+                  if (in != null) {
+                      byte[] buffer = new byte[8192];
+                      int length;
+                      while ((length = in.read(buffer)) != -1) out.write(buffer, 0, length);
+                      in.close();
+                  }
+                  c.disconnect();
+                  if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
+                  return new JSONObject(out.toString("UTF-8").trim());
+              }
+
+              String epgText(JSONObject item, String key) {
+                  String value = item.optString(key, "").trim();
+                  if (value.isEmpty() || value.equals("null")) return "";
+                  try {
+                      byte[] decoded = Base64.decode(value, Base64.DEFAULT);
+                      String candidate = new String(decoded, StandardCharsets.UTF_8).trim();
+                      if (!candidate.isEmpty()) {
+                          int printable = 0;
+                          for (int i = 0; i < candidate.length(); i++)
+                              if (!Character.isISOControl(candidate.charAt(i)) || candidate.charAt(i) == '\n') printable++;
+                          if (printable >= candidate.length() * 0.9) return candidate;
+                      }
+                  } catch (Exception ignored) {}
+                  return value;
+              }
+
+              String epgTime(JSONObject item, String textKey, String timestampKey) {
+                  long stamp = item.optLong(timestampKey, 0);
+                  if (stamp > 0) {
+                      if (stamp < 100000000000L) stamp *= 1000L;
+                      return new java.text.SimpleDateFormat("HH:mm", Locale.getDefault())
+                          .format(new Date(stamp));
+                  }
+                  String raw = item.optString(textKey, "").trim();
+                  if (raw.isEmpty() || raw.equals("null")) return "";
+                  try {
+                      java.text.SimpleDateFormat parser = new java.text.SimpleDateFormat(
+                          "yyyy-MM-dd HH:mm:ss", Locale.US);
+                      Date date = parser.parse(raw);
+                      if (date != null) return new java.text.SimpleDateFormat(
+                          "HH:mm", Locale.getDefault()).format(date);
+                  } catch (Exception ignored) {}
+                  return raw;
+              }
+
               void login(Button button) {
                   button.setEnabled(false);
                   status.setText(tr("Conectando con el servidor..."));
@@ -3909,6 +3974,7 @@ jobs:
                   addSideItem(sideItems, "◉", "Películas", false, () -> openSection("vod"));
                   addSideItem(sideItems, "▤", "Series", false, () -> openSection("series"));
                   addSideItem(sideItems, "★", "Favoritos", false, () -> showFavorites());
+                  addSideItem(sideItems, "▦", "Guía TV", false, () -> showGuide());
                   addSideItem(sideItems, "◴", "Catch Up", false, () -> showCatchUp());
                   addSideItem(sideItems, "⚙", "Ajustes", false, () -> showSettings());
                   addSideItem(sideItems, "☷", "Playlists", false, () -> showPlaylists());
@@ -4652,6 +4718,126 @@ jobs:
 
               String favoriteKey(String source, String id) {
                   return source + ":" + id;
+              }
+
+              void showGuide() {
+                  releasePlayer();
+                  baseScreen();
+
+                  TextView title = label(language.equals("en") ? "▦ TV GUIDE" : "▦ GUÍA TV", 22);
+                  title.setTypeface(null, Typeface.BOLD);
+                  title.setGravity(Gravity.CENTER);
+                  root.addView(title, match(dp(44)));
+
+                  TextView subtitle = label(language.equals("en")
+                      ? "Choose a live channel to see current and upcoming programs."
+                      : "Selecciona un canal para consultar el programa actual y los próximos.", 12);
+                  subtitle.setTextColor(0xffb9aecb);
+                  subtitle.setGravity(Gravity.CENTER);
+                  root.addView(subtitle, match(dp(42)));
+
+                  count = label("", 12);
+                  root.addView(count, match(dp(28)));
+
+                  ScrollView scroll = new ScrollView(this);
+                  listArea = new LinearLayout(this);
+                  listArea.setOrientation(LinearLayout.VERTICAL);
+                  scroll.addView(listArea);
+                  root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+                  Button back = btn(language.equals("en") ? "BACK TO MENU" : "VOLVER AL MENÚ");
+                  LinearLayout.LayoutParams backLp = match(dp(44));
+                  backLp.topMargin = dp(8);
+                  root.addView(back, backLp);
+                  back.setOnClickListener(v -> showHome());
+
+                  int shown = 0;
+                  for (JSONObject channel : liveStreams) {
+                      if (channel == null || (blockAdultContent && isAdultContent(channel))) continue;
+                      final JSONObject selected = channel;
+                      final String channelName = channel.optString("name", "Canal");
+                      final String streamId = channel.optString("stream_id", channel.optString("num", ""));
+                      if (streamId.isEmpty()) continue;
+
+                      LinearLayout row = new LinearLayout(this);
+                      row.setGravity(Gravity.CENTER_VERTICAL);
+                      row.setPadding(dp(12), dp(8), dp(12), dp(8));
+                      row.setBackground(outlined(PANEL, 0xff49366b, 12));
+                      TextView channelIcon = label("▣", 20);
+                      channelIcon.setTextColor(0xff27d9ff);
+                      row.addView(channelIcon, new LinearLayout.LayoutParams(dp(36), dp(42)));
+                      TextView name = label(channelName, 14);
+                      name.setMaxLines(2);
+                      row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+                      TextView arrow = label("VER GUÍA  ›", 10);
+                      arrow.setTextColor(0xff27d9ff);
+                      row.addView(arrow);
+                      LinearLayout.LayoutParams rowLp = match(dp(60));
+                      rowLp.bottomMargin = dp(7);
+                      listArea.addView(row, rowLp);
+                      row.setOnClickListener(v -> loadChannelEpg(selected));
+                      shown++;
+                  }
+
+                  count.setText(shown + (language.equals("en") ? " channels available" : " canales disponibles"));
+                  if (shown == 0) {
+                      TextView empty = label(language.equals("en")
+                          ? "No live channels are available. Connect your Xtream account first."
+                          : "No hay canales en vivo disponibles. Primero conecta tu cuenta Xtream.", 14);
+                      empty.setGravity(Gravity.CENTER);
+                      listArea.addView(empty, match(dp(100)));
+                  }
+              }
+
+              void loadChannelEpg(JSONObject channel) {
+                  String streamId = channel.optString("stream_id", channel.optString("num", ""));
+                  String channelName = channel.optString("name", "Canal");
+                  if (streamId.isEmpty()) {
+                      Toast.makeText(this, "Este canal no tiene un identificador EPG.", Toast.LENGTH_LONG).show();
+                      return;
+                  }
+                  Toast.makeText(this, language.equals("en") ? "Loading TV guide..." : "Consultando la guía TV...", Toast.LENGTH_SHORT).show();
+                  executor.execute(() -> {
+                      try {
+                          JSONObject response = requestEpg(streamId);
+                          JSONArray programs = response.optJSONArray("epg_listings");
+                          StringBuilder message = new StringBuilder();
+                          if (programs != null) {
+                              for (int i = 0; i < programs.length(); i++) {
+                                  JSONObject program = programs.optJSONObject(i);
+                                  if (program == null) continue;
+                                  String programTitle = epgText(program, "title");
+                                  String description = epgText(program, "description");
+                                  String start = epgTime(program, "start", "start_timestamp");
+                                  String end = epgTime(program, "end", "stop_timestamp");
+                                  if (message.length() > 0) message.append("\n\n");
+                                  message.append(start);
+                                  if (!end.isEmpty()) message.append(" - ").append(end);
+                                  message.append("\n").append(programTitle.isEmpty()
+                                      ? (language.equals("en") ? "Program" : "Programa") : programTitle);
+                                  if (!description.isEmpty()) message.append("\n").append(description);
+                              }
+                          }
+                          final String result = message.toString().trim();
+                          handler.post(() -> new AlertDialog.Builder(this)
+                              .setTitle("▦ " + channelName)
+                              .setMessage(result.isEmpty()
+                                  ? (language.equals("en")
+                                      ? "No TV guide data was provided for this channel."
+                                      : "Este canal no tiene información de programación disponible en la guía.")
+                                  : result)
+                              .setPositiveButton(language.equals("en") ? "Close" : "Cerrar", null)
+                              .show());
+                      } catch (Exception e) {
+                          handler.post(() -> new AlertDialog.Builder(this)
+                              .setTitle("▦ " + channelName)
+                              .setMessage((language.equals("en")
+                                  ? "Could not load the TV guide: "
+                                  : "No se pudo cargar la guía TV: ") + e.getMessage())
+                              .setPositiveButton("OK", null)
+                              .show());
+                      }
+                  });
               }
 
               void showFavorites() {
@@ -5740,5 +5926,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-3.9
+          name: DESOSIRRI-IPTV-APK-4.6
           path: app/build/outputs/apk/debug/app-debug.apk
