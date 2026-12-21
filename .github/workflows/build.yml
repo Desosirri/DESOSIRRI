@@ -3824,24 +3824,24 @@ jobs:
                   sideBg.setCornerRadius(dp(18));
                   sideBg.setStroke(dp(1), 0xff075cff);
                   sidebar.setBackground(sideBg);
-                  root.addView(sidebar, new LinearLayout.LayoutParams(dp(150), -1));
+                  root.addView(sidebar, new LinearLayout.LayoutParams(dp(84), -1));
 
-                  TextView miniLogo = label("▶", 58);
+                  TextView miniLogo = label("▶", 29);
                   miniLogo.setGravity(Gravity.CENTER);
                   miniLogo.setTextColor(0xffff183f);
                   miniLogo.setShadowLayer(dp(9), 0, 0, 0xff087dff);
-                  sidebar.addView(miniLogo, match(dp(80)));
-                  TextView sideBrand = label("DESOSIRRI", 24);
+                  sidebar.addView(miniLogo, match(dp(40)));
+                  TextView sideBrand = label("DESOSIRRI", 10);
                   sideBrand.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
                   sideBrand.setGravity(Gravity.CENTER);
                   sideBrand.setTextColor(WHITE);
                   sideBrand.setShadowLayer(dp(3), dp(1), dp(2), 0xff087dff);
-                  sidebar.addView(sideBrand, match(dp(44)));
-                  TextView sideIptv = label("IPTV", 24);
+                  sidebar.addView(sideBrand, match(dp(20)));
+                  TextView sideIptv = label("IPTV", 10);
                   sideIptv.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
                   sideIptv.setGravity(Gravity.CENTER);
                   sideIptv.setTextColor(0xffff2448);
-                  sidebar.addView(sideIptv, match(dp(40)));
+                  sidebar.addView(sideIptv, match(dp(18)));
 
                   View sideLine = new View(this);
                   sideLine.setBackgroundColor(0xff087bff);
@@ -3925,18 +3925,18 @@ jobs:
                   heroText.setGravity(Gravity.CENTER_VERTICAL);
                   heroText.setPadding(dp(13), dp(12), dp(8), dp(12));
 
-                  TextView welcome = label("Bienvenido a", 22);
+                  TextView welcome = label("Bienvenido a", 44);
                   welcome.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
                   welcome.setTextColor(0xfff7faff);
                   welcome.setShadowLayer(dp(4), dp(2), dp(3), 0xff075cff);
-                  heroText.addView(welcome, match(dp(38)));
+                  heroText.addView(welcome, match(dp(76)));
 
-                  TextView heroTitle = metalText("DESOSIRRI", 30, false);
-                  heroTitle.setTextScaleX(0.92f);
-                  heroText.addView(heroTitle, match(dp(43)));
+                  TextView heroTitle = metalText("DESOSIRRI", 60, false);
+                  heroTitle.setTextScaleX(0.78f);
+                  heroText.addView(heroTitle, match(dp(86)));
 
-                  TextView iptv = metalText("IPTV", 39, true);
-                  heroText.addView(iptv, match(dp(49)));
+                  TextView iptv = metalText("IPTV", 78, true);
+                  heroText.addView(iptv, match(dp(98)));
 
                   TextView welcomeSub = label("Tu entretenimiento,\na tu manera.", 17);
                   welcomeSub.setTypeface(Typeface.create("sans-serif", Typeface.BOLD_ITALIC));
