@@ -3824,24 +3824,24 @@ jobs:
                   sideBg.setCornerRadius(dp(18));
                   sideBg.setStroke(dp(1), 0xff075cff);
                   sidebar.setBackground(sideBg);
-                  root.addView(sidebar, new LinearLayout.LayoutParams(dp(84), -1));
+                  root.addView(sidebar, new LinearLayout.LayoutParams(dp(90), -1));
 
                   TextView miniLogo = label("▶", 29);
                   miniLogo.setGravity(Gravity.CENTER);
                   miniLogo.setTextColor(0xffff183f);
                   miniLogo.setShadowLayer(dp(9), 0, 0, 0xff087dff);
                   sidebar.addView(miniLogo, match(dp(40)));
-                  TextView sideBrand = label("DESOSIRRI", 10);
+                  TextView sideBrand = label("DESOSIRRI", 12);
                   sideBrand.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
                   sideBrand.setGravity(Gravity.CENTER);
                   sideBrand.setTextColor(WHITE);
                   sideBrand.setShadowLayer(dp(3), dp(1), dp(2), 0xff087dff);
-                  sidebar.addView(sideBrand, match(dp(20)));
-                  TextView sideIptv = label("IPTV", 10);
+                  sidebar.addView(sideBrand, match(dp(22)));
+                  TextView sideIptv = label("IPTV", 12);
                   sideIptv.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
                   sideIptv.setGravity(Gravity.CENTER);
                   sideIptv.setTextColor(0xffff2448);
-                  sidebar.addView(sideIptv, match(dp(18)));
+                  sidebar.addView(sideIptv, match(dp(20)));
 
                   View sideLine = new View(this);
                   sideLine.setBackgroundColor(0xff087bff);
