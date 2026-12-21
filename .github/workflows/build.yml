@@ -4801,33 +4801,57 @@ jobs:
                       try {
                           JSONObject response = requestEpg(streamId);
                           JSONArray programs = response.optJSONArray("epg_listings");
-                          StringBuilder message = new StringBuilder();
+                          java.util.ArrayList<JSONObject> validPrograms = new java.util.ArrayList<>();
+                          java.util.ArrayList<String> programLabels = new java.util.ArrayList<>();
                           if (programs != null) {
                               for (int i = 0; i < programs.length(); i++) {
                                   JSONObject program = programs.optJSONObject(i);
                                   if (program == null) continue;
                                   String programTitle = epgText(program, "title");
-                                  String description = epgText(program, "description");
                                   String start = epgTime(program, "start", "start_timestamp");
                                   String end = epgTime(program, "end", "stop_timestamp");
-                                  if (message.length() > 0) message.append("\n\n");
-                                  message.append(start);
-                                  if (!end.isEmpty()) message.append(" - ").append(end);
-                                  message.append("\n").append(programTitle.isEmpty()
+                                  String label = start;
+                                  if (!end.isEmpty()) label += " - " + end;
+                                  label += "\n" + (programTitle.isEmpty()
                                       ? (language.equals("en") ? "Program" : "Programa") : programTitle);
-                                  if (!description.isEmpty()) message.append("\n").append(description);
+                                  validPrograms.add(program);
+                                  programLabels.add(label);
                               }
                           }
-                          final String result = message.toString().trim();
-                          handler.post(() -> new AlertDialog.Builder(this)
-                              .setTitle("▦ " + channelName)
-                              .setMessage(result.isEmpty()
-                                  ? (language.equals("en")
-                                      ? "No TV guide data was provided for this channel."
-                                      : "Este canal no tiene información de programación disponible en la guía.")
-                                  : result)
-                              .setPositiveButton(language.equals("en") ? "Close" : "Cerrar", null)
-                              .show());
+                          handler.post(() -> {
+                              if (validPrograms.isEmpty()) {
+                                  new AlertDialog.Builder(this)
+                                      .setTitle("▦ " + channelName)
+                                      .setMessage(language.equals("en")
+                                          ? "No TV guide data was provided for this channel."
+                                          : "Este canal no tiene información de programación disponible en la guía.")
+                                      .setPositiveButton(language.equals("en") ? "Close" : "Cerrar", null)
+                                      .show();
+                                  return;
+                              }
+                              String[] labels = programLabels.toArray(new String[0]);
+                              JSONObject[] items = validPrograms.toArray(new JSONObject[0]);
+                              new AlertDialog.Builder(this)
+                                  .setTitle((language.equals("en") ? "TV Guide · " : "Guía TV · ") + channelName)
+                                  .setItems(labels, (dialog, which) -> {
+                                      JSONObject selected = items[which];
+                                      String title = epgText(selected, "title");
+                                      String description = epgText(selected, "description");
+                                      String start = epgTime(selected, "start", "start_timestamp");
+                                      String end = epgTime(selected, "end", "stop_timestamp");
+                                      String details = (language.equals("en") ? "Channel: " : "Canal: ") + channelName
+                                          + "\n\n" + (language.equals("en") ? "Time: " : "Horario: ") + start
+                                          + (end.isEmpty() ? "" : " - " + end)
+                                          + (description.isEmpty() ? "" : "\n\n" + description);
+                                      new AlertDialog.Builder(this)
+                                          .setTitle(title.isEmpty() ? (language.equals("en") ? "Program" : "Programa") : title)
+                                          .setMessage(details)
+                                          .setPositiveButton(language.equals("en") ? "Close" : "Cerrar", null)
+                                          .show();
+                                  })
+                                  .setNegativeButton(language.equals("en") ? "Close" : "Cerrar", null)
+                                  .show();
+                          });
                       } catch (Exception e) {
                           handler.post(() -> new AlertDialog.Builder(this)
                               .setTitle("▦ " + channelName)
