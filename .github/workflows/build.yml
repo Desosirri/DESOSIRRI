@@ -3109,8 +3109,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 19
-                  versionName '3.9'
+                  versionCode 20
+                  versionName '4.0'
               }
           }
 
@@ -3231,6 +3231,8 @@ jobs:
               PlayerView playerView;
               ExoPlayer player;
               boolean isFullscreen = false;
+              boolean autoPlay = true;
+              boolean keepScreenOn = true;
 
               String enc(String value) throws Exception {
                   KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
@@ -3287,6 +3289,9 @@ jobs:
                   getWindow().setStatusBarColor(BG);
                   getWindow().setNavigationBarColor(BG);
                   language = getPreferences(0).getString("language", "es");
+                  autoPlay = getPreferences(0).getBoolean("auto_play", true);
+                  keepScreenOn = getPreferences(0).getBoolean("keep_screen_on", true);
+                  applyKeepScreenOn();
                   showSplash();
               }
 
@@ -4832,7 +4837,7 @@ jobs:
                       MediaItem media = MediaItem.fromUri(Uri.parse(url));
                       player.setMediaItem(media);
                       player.prepare();
-                      player.play();
+                      player.setPlayWhenReady(autoPlay);
 
                       Toast.makeText(this,tr("Reproduciendo: ") + name,
                           Toast.LENGTH_SHORT).show();
@@ -4899,16 +4904,111 @@ jobs:
                   });
               }
 
+              void applyKeepScreenOn() {
+                  if (keepScreenOn) {
+                      getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  } else {
+                      getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  }
+              }
+
+              void addSettingSwitch(LinearLayout parent, String title, String detail,
+                                    boolean checked, CompoundButton.OnCheckedChangeListener listener) {
+                  LinearLayout row = new LinearLayout(this);
+                  row.setOrientation(LinearLayout.HORIZONTAL);
+                  row.setGravity(Gravity.CENTER_VERTICAL);
+                  row.setPadding(dp(14), dp(10), dp(12), dp(10));
+                  row.setBackground(outlined(PANEL, 0xff49366b, 14));
+
+                  LinearLayout words = new LinearLayout(this);
+                  words.setOrientation(LinearLayout.VERTICAL);
+                  TextView heading = label(title, 15);
+                  heading.setTypeface(null, Typeface.BOLD);
+                  words.addView(heading);
+                  TextView caption = label(detail, 11);
+                  caption.setTextColor(0xffb9aecb);
+                  caption.setMaxLines(2);
+                  words.addView(caption);
+                  row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+
+                  Switch toggle = new Switch(this);
+                  toggle.setButtonTintList(android.content.res.ColorStateList.valueOf(PURPLE));
+                  toggle.setChecked(checked);
+                  row.addView(toggle);
+                  toggle.setOnCheckedChangeListener(listener);
+
+                  LinearLayout.LayoutParams rowLp = match(dp(78));
+                  rowLp.bottomMargin = dp(10);
+                  parent.addView(row, rowLp);
+                  row.setOnClickListener(v -> toggle.setChecked(!toggle.isChecked()));
+              }
+
               void showSettings() {
-                  new AlertDialog.Builder(this)
-                      .setTitle(tr("Configuración"))
-                      .setMessage("DESOSIRRI IPTV 3.9\n\n"
-                          + (language.equals("en") ? "Built-in player\n" : "Reproductor integrado\n")
-                          + (language.equals("en") ? "Encrypted saved accounts\n" : "Cuentas guardadas cifradas\n")
-                          + (language.equals("en") ? "Movie and series artwork when provided by the server\n" : "Portadas de películas y series cuando el servidor las proporciona\n")
-                          + "Servidor: " + base)
-                      .setPositiveButton("Aceptar",null)
-                      .show();
+                  releasePlayer();
+                  baseScreen();
+
+                  TextView title = label("⚙  " + (language.equals("en") ? "SETTINGS" : "AJUSTES"), 24);
+                  title.setTypeface(null, Typeface.BOLD);
+                  title.setGravity(Gravity.CENTER);
+                  title.setTextColor(0xff27d9ff);
+                  root.addView(title, match(dp(54)));
+
+                  TextView intro = label(language.equals("en")
+                      ? "Customize how DESOSIRRI IPTV works."
+                      : "Personaliza el funcionamiento de DESOSIRRI IPTV.", 12);
+                  intro.setGravity(Gravity.CENTER);
+                  intro.setTextColor(0xffb9aecb);
+                  root.addView(intro, match(dp(38)));
+
+                  ScrollView scroll = new ScrollView(this);
+                  LinearLayout options = new LinearLayout(this);
+                  options.setOrientation(LinearLayout.VERTICAL);
+                  options.setPadding(0, dp(8), 0, dp(8));
+                  scroll.addView(options);
+                  root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+                  addSettingSwitch(options,
+                      language.equals("en") ? "Automatic playback" : "Reproducción automática",
+                      language.equals("en") ? "Play a channel as soon as you select it." : "Reproduce el canal en cuanto lo selecciones.",
+                      autoPlay, (button, checked) -> {
+                          autoPlay = checked;
+                          getPreferences(0).edit().putBoolean("auto_play", checked).apply();
+                      });
+
+                  addSettingSwitch(options,
+                      language.equals("en") ? "Keep screen on" : "Mantener pantalla encendida",
+                      language.equals("en") ? "Prevent the screen from turning off while using the app." : "Evita que la pantalla se apague mientras usas la aplicación.",
+                      keepScreenOn, (button, checked) -> {
+                          keepScreenOn = checked;
+                          getPreferences(0).edit().putBoolean("keep_screen_on", checked).apply();
+                          applyKeepScreenOn();
+                      });
+
+                  LinearLayout languageRow = new LinearLayout(this);
+                  languageRow.setGravity(Gravity.CENTER_VERTICAL);
+                  languageRow.setPadding(dp(14), dp(10), dp(14), dp(10));
+                  languageRow.setBackground(outlined(PANEL, 0xff49366b, 14));
+                  TextView languageText = label(language.equals("en") ? "Language" : "Idioma", 15);
+                  languageText.setTypeface(null, Typeface.BOLD);
+                  languageRow.addView(languageText, new LinearLayout.LayoutParams(0, dp(44), 1));
+                  Button languageButton = btn(language.equals("en") ? "English" : "Español");
+                  languageButton.setTextSize(12);
+                  languageRow.addView(languageButton, new LinearLayout.LayoutParams(-2, dp(42)));
+                  LinearLayout.LayoutParams languageLp = match(dp(62));
+                  languageLp.bottomMargin = dp(10);
+                  options.addView(languageRow, languageLp);
+                  languageButton.setOnClickListener(v -> chooseLanguage());
+                  languageRow.setOnClickListener(v -> chooseLanguage());
+
+                  TextView about = label("DESOSIRRI IPTV  ·  v4.0\n"
+                      + (language.equals("en") ? "Integrated player · Xtream Codes · M3U" : "Reproductor integrado · Xtream Codes · M3U"), 12);
+                  about.setGravity(Gravity.CENTER);
+                  about.setTextColor(0xff9f91bd);
+                  options.addView(about, match(dp(62)));
+
+                  Button back = btn(language.equals("en") ? "BACK TO HOME" : "VOLVER AL INICIO");
+                  root.addView(back, match(dp(48)));
+                  back.setOnClickListener(v -> showHome());
               }
 
               void showM3U() {
