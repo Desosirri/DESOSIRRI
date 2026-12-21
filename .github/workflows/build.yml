@@ -3207,6 +3207,8 @@ jobs:
               String currentCategory = "";
               String currentName = "";
               String currentAccount = "";
+              String accountExpiryText = "No disponible";
+              String accountDaysText = "";
               String searchText = "";
               String selectedCountry = "";
               static final int M3U_PICK_REQUEST = 739;
@@ -3769,6 +3771,7 @@ jobs:
                           if (!accountStatus.equalsIgnoreCase("Active"))
                               throw new Exception("La cuenta no está activa: " + accountStatus);
 
+                          updateAccountExpiry(info);
                           liveStreams = toList(requestArray("get_live_streams"));
                           vodStreams = toList(requestArray("get_vod_streams"));
                           seriesStreams = toList(requestArray("get_series"));
@@ -3819,6 +3822,37 @@ jobs:
                   root.addView(card, lp);
 
                   card.setOnClickListener(v -> openSection(section));
+              }
+
+              void updateAccountExpiry(JSONObject userInfo) {
+                  accountExpiryText = "No disponible";
+                  accountDaysText = "";
+                  if (userInfo == null) return;
+                  String rawExpiry = userInfo.optString("exp_date", "").trim();
+                  if (rawExpiry.isEmpty() || rawExpiry.equals("null")) return;
+                  try {
+                      long expirySeconds = Long.parseLong(rawExpiry);
+                      if (expirySeconds <= 0) {
+                          accountExpiryText = language.equals("en") ? "No expiration date" : "Sin fecha de vencimiento";
+                          accountDaysText = language.equals("en") ? "No expiration reported by provider" : "El proveedor no indica vencimiento";
+                          return;
+                      }
+                      long expiryMillis = expirySeconds * 1000L;
+                      accountExpiryText = new java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault())
+                          .format(new java.util.Date(expiryMillis));
+                      long remainingMillis = expiryMillis - System.currentTimeMillis();
+                      if (remainingMillis <= 0) {
+                          accountDaysText = language.equals("en") ? "Service expired" : "Servicio vencido";
+                      } else {
+                          long days = (remainingMillis + 86400000L - 1L) / 86400000L;
+                          accountDaysText = language.equals("en")
+                              ? days + (days == 1 ? " day remaining" : " days remaining")
+                              : "Quedan " + days + (days == 1 ? " día" : " días");
+                      }
+                  } catch (Exception ignored) {
+                      accountExpiryText = language.equals("en") ? "Not available" : "No disponible";
+                      accountDaysText = "";
+                  }
               }
 
               void showHome() {
@@ -3913,6 +3947,29 @@ jobs:
                   subtitle.setTextColor(0xff27d9ff);
                   subtitle.setGravity(Gravity.CENTER_VERTICAL);
                   main.addView(subtitle, match(dp(19)));
+
+                  LinearLayout accountCard = new LinearLayout(this);
+                  accountCard.setOrientation(LinearLayout.VERTICAL);
+                  accountCard.setPadding(dp(12), dp(7), dp(12), dp(7));
+                  accountCard.setBackground(outlined(0xff07152d, 0xff087bff, 12));
+                  LinearLayout.LayoutParams accountCardLp = match(dp(76));
+                  accountCardLp.topMargin = dp(7);
+                  accountCardLp.bottomMargin = dp(7);
+                  main.addView(accountCard, accountCardLp);
+
+                  TextView accountTitle = label(language.equals("en") ? "ACCOUNT EXPIRATION" : "VENCIMIENTO DE TU SERVICIO", 10);
+                  accountTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                  accountTitle.setTextColor(0xff27d9ff);
+                  accountCard.addView(accountTitle, match(dp(17)));
+
+                  TextView expiryLine = label((language.equals("en") ? "Expiration date: " : "Fecha de vencimiento: ") + accountExpiryText, 13);
+                  expiryLine.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                  expiryLine.setTextColor(WHITE);
+                  accountCard.addView(expiryLine, match(dp(19)));
+
+                  TextView daysLine = label(accountDaysText, 11);
+                  daysLine.setTextColor(0xffaab8ce);
+                  accountCard.addView(daysLine, match(dp(16)));
 
                   FrameLayout hero = new FrameLayout(this);
                   GradientDrawable heroBorder = outlined(0xff030b20, 0xff087dff, 18);
@@ -5479,6 +5536,7 @@ jobs:
                           if (info == null || info.optInt("auth",0) != 1)
                               throw new Exception("Cuenta no válida");
 
+                          updateAccountExpiry(info);
                           liveStreams = toList(requestArray("get_live_streams"));
                           vodStreams = toList(requestArray("get_vod_streams"));
                           seriesStreams = toList(requestArray("get_series"));
