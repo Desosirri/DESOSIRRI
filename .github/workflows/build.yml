@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 3.8
+name: Build DESOSIRRI IPTV 3.9
 
 on:
   workflow_dispatch:
@@ -3110,7 +3110,7 @@ jobs:
                   minSdk 23
                   targetSdk 28
                   versionCode 19
-                  versionName '3.8'
+                  versionName '3.9'
               }
           }
 
@@ -3209,6 +3209,9 @@ jobs:
               String currentAccount = "";
               String searchText = "";
               String selectedCountry = "";
+              static final int M3U_PICK_REQUEST = 739;
+              ArrayList<JSONObject> m3uEntries = new ArrayList<>();
+              String m3uPlaylistName = "Lista M3U";
               boolean showingCountries = true;
               String language = "es";
 
@@ -3538,7 +3541,7 @@ jobs:
                   nameLp.topMargin = dp(5);
                   brand.addView(brandName, nameLp);
 
-                  TextView brandSub = label("PREMIUM IPTV PLAYER  •  VERSION 3.5", 11);
+                  TextView brandSub = label("PREMIUM IPTV PLAYER  •  VERSION 3.9", 11);
                   brandSub.setTextColor(0xff8fc7ff);
                   brandSub.setGravity(Gravity.CENTER);
                   brand.addView(brandSub, match(dp(25)));
@@ -3622,6 +3625,15 @@ jobs:
                   lp.topMargin = dp(9);
                   root.addView(playlists, lp);
                   playlists.setOnClickListener(v -> showPlaylists());
+
+                  Button m3uButton = btn("▤   CARGAR LISTA M3U");
+                  m3uButton.setTextSize(14);
+                  m3uButton.setTextColor(WHITE);
+                  m3uButton.setBackground(outlined(0xff101a30, 0xffe52b50, 19));
+                  LinearLayout.LayoutParams m3uLp = match(dp(49));
+                  m3uLp.topMargin = dp(9);
+                  root.addView(m3uButton, m3uLp);
+                  m3uButton.setOnClickListener(v -> showM3U());
 
                   Button languageButton = btn("◎   Idioma / Language");
                   languageButton.setTextSize(13);
@@ -3853,6 +3865,7 @@ jobs:
                   addSideItem(sideItems, "◴", "Catch Up", false, () -> showCatchUp());
                   addSideItem(sideItems, "⚙", "Ajustes", false, () -> showSettings());
                   addSideItem(sideItems, "☷", "Playlists", false, () -> showPlaylists());
+                  addSideItem(sideItems, "▤", "M3U", false, () -> showM3U());
 
                   LinearLayout main = new LinearLayout(this);
                   main.setOrientation(LinearLayout.VERTICAL);
@@ -4889,13 +4902,200 @@ jobs:
               void showSettings() {
                   new AlertDialog.Builder(this)
                       .setTitle(tr("Configuración"))
-                      .setMessage("DESOSIRRI IPTV 3.3\n\n"
+                      .setMessage("DESOSIRRI IPTV 3.9\n\n"
                           + (language.equals("en") ? "Built-in player\n" : "Reproductor integrado\n")
                           + (language.equals("en") ? "Encrypted saved accounts\n" : "Cuentas guardadas cifradas\n")
                           + (language.equals("en") ? "Movie and series artwork when provided by the server\n" : "Portadas de películas y series cuando el servidor las proporciona\n")
                           + "Servidor: " + base)
                       .setPositiveButton("Aceptar",null)
                       .show();
+              }
+
+              void showM3U() {
+                  releasePlayer();
+                  baseScreen();
+                  root.setPadding(dp(16), dp(14), dp(16), dp(12));
+
+                  TextView title = label("CARGAR LISTA M3U", 23);
+                  title.setTypeface(null, 1);
+                  title.setTextColor(WHITE);
+                  title.setGravity(Gravity.CENTER);
+                  root.addView(title, match(dp(48)));
+
+                  TextView help = label("Puedes elegir un archivo de tu teléfono o pegar el enlace M3U.", 12);
+                  help.setTextColor(0xffb9c8e8);
+                  help.setGravity(Gravity.CENTER);
+                  root.addView(help, match(dp(42)));
+
+                  EditText urlInput = field("Pega aquí tu URL M3U (http:// o https://)", false);
+                  root.addView(urlInput, match(dp(50)));
+
+                  Button loadUrl = btn("CARGAR URL M3U");
+                  LinearLayout.LayoutParams urlLp = match(dp(48));
+                  urlLp.topMargin = dp(8);
+                  root.addView(loadUrl, urlLp);
+
+                  Button chooseFile = btn("SELECCIONAR ARCHIVO M3U");
+                  LinearLayout.LayoutParams fileLp = match(dp(48));
+                  fileLp.topMargin = dp(8);
+                  root.addView(chooseFile, fileLp);
+
+                  status = label("Carga una lista M3U para ver sus canales.", 12);
+                  status.setTextColor(0xff9fc8ff);
+                  status.setGravity(Gravity.CENTER);
+                  LinearLayout.LayoutParams statusLp = match(dp(40));
+                  statusLp.topMargin = dp(5);
+                  root.addView(status, statusLp);
+
+                  count = label("", 13);
+                  count.setTextColor(0xffd7e5ff);
+                  count.setGravity(Gravity.CENTER);
+                  root.addView(count, match(dp(30)));
+
+                  ScrollView scroll = new ScrollView(this);
+                  listArea = new LinearLayout(this);
+                  listArea.setOrientation(LinearLayout.VERTICAL);
+                  scroll.addView(listArea);
+                  root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+                  Button back = btn("VOLVER AL MENÚ");
+                  LinearLayout.LayoutParams backLp = match(dp(44));
+                  backLp.topMargin = dp(8);
+                  root.addView(back, backLp);
+                  back.setOnClickListener(v -> showHome());
+
+                  loadUrl.setOnClickListener(v -> {
+                      String url = urlInput.getText().toString().trim();
+                      if (!(url.startsWith("http://") || url.startsWith("https://"))) {
+                          status.setText("Introduce una URL M3U válida.");
+                          return;
+                      }
+                      loadM3UFromUrl(url);
+                  });
+
+                  chooseFile.setOnClickListener(v -> {
+                      Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                      intent.addCategory(Intent.CATEGORY_OPENABLE);
+                      intent.setType("*/*");
+                      intent.putExtra(Intent.EXTRA_MIME_TYPES,
+                          new String[]{"audio/x-mpegurl", "application/vnd.apple.mpegurl", "text/plain", "application/octet-stream"});
+                      startActivityForResult(intent, M3U_PICK_REQUEST);
+                  });
+
+                  if (!m3uEntries.isEmpty()) renderM3UEntries();
+              }
+
+              void loadM3UFromUrl(String url) {
+                  status.setText("Descargando lista M3U...");
+                  executor.execute(() -> {
+                      HttpURLConnection connection = null;
+                      try {
+                          connection = (HttpURLConnection)new URL(url).openConnection();
+                          connection.setRequestMethod("GET");
+                          connection.setConnectTimeout(20000);
+                          connection.setReadTimeout(30000);
+                          connection.setRequestProperty("User-Agent", "DESOSIRRI IPTV");
+                          int code = connection.getResponseCode();
+                          if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
+                          InputStream input = connection.getInputStream();
+                          ByteArrayOutputStream output = new ByteArrayOutputStream();
+                          byte[] buffer = new byte[8192];
+                          int length;
+                          while ((length = input.read(buffer)) != -1) output.write(buffer, 0, length);
+                          input.close();
+                          ArrayList<JSONObject> parsed = parseM3U(output.toString("UTF-8"));
+                          handler.post(() -> acceptM3U(parsed, "Lista M3U por URL"));
+                      } catch (Exception e) {
+                          handler.post(() -> status.setText("No se pudo cargar la URL: " + e.getMessage()));
+                      } finally {
+                          if (connection != null) connection.disconnect();
+                      }
+                  });
+              }
+
+              @Override
+              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+                  super.onActivityResult(requestCode, resultCode, data);
+                  if (requestCode != M3U_PICK_REQUEST || resultCode != RESULT_OK || data == null) return;
+                  Uri uri = data.getData();
+                  if (uri == null) return;
+                  status.setText("Leyendo archivo M3U...");
+                  executor.execute(() -> {
+                      try {
+                          InputStream input = getContentResolver().openInputStream(uri);
+                          if (input == null) throw new Exception("No se pudo abrir el archivo.");
+                          ByteArrayOutputStream output = new ByteArrayOutputStream();
+                          byte[] buffer = new byte[8192];
+                          int length;
+                          while ((length = input.read(buffer)) != -1) output.write(buffer, 0, length);
+                          input.close();
+                          ArrayList<JSONObject> parsed = parseM3U(output.toString("UTF-8"));
+                          handler.post(() -> acceptM3U(parsed, "Archivo M3U"));
+                      } catch (Exception e) {
+                          handler.post(() -> status.setText("No se pudo leer el archivo: " + e.getMessage()));
+                      }
+                  });
+              }
+
+              ArrayList<JSONObject> parseM3U(String text) throws Exception {
+                  ArrayList<JSONObject> result = new ArrayList<>();
+                  String[] lines = text.replace("\uFEFF", "").split("\\r?\\n");
+                  String name = "Canal";
+                  String group = "Otros";
+                  String logo = "";
+                  boolean hasInfo = false;
+                  for (String raw : lines) {
+                      String line = raw.trim();
+                      if (line.isEmpty()) continue;
+                      if (line.startsWith("#EXTINF:")) {
+                          int comma = line.lastIndexOf(',');
+                          name = comma >= 0 && comma + 1 < line.length()
+                              ? line.substring(comma + 1).trim() : "Canal";
+                          java.util.regex.Matcher gm = java.util.regex.Pattern
+                              .compile("group-title=\\\"([^\\\"]*)\\\"", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(line);
+                          group = gm.find() ? gm.group(1) : "Otros";
+                          java.util.regex.Matcher lm = java.util.regex.Pattern
+                              .compile("tvg-logo=\\\"([^\\\"]*)\\\"", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(line);
+                          logo = lm.find() ? lm.group(1) : "";
+                          hasInfo = true;
+                      } else if (!line.startsWith("#") && hasInfo
+                          && (line.startsWith("http://") || line.startsWith("https://"))) {
+                          JSONObject item = new JSONObject();
+                          item.put("name", name);
+                          item.put("category_name", group);
+                          item.put("stream_icon", logo);
+                          item.put("direct_source", line);
+                          result.add(item);
+                          hasInfo = false;
+                      }
+                  }
+                  if (result.isEmpty()) throw new Exception("No se encontraron canales. Comprueba que sea una lista M3U válida.");
+                  return result;
+              }
+
+              void acceptM3U(ArrayList<JSONObject> parsed, String source) {
+                  m3uEntries = parsed;
+                  m3uPlaylistName = source;
+                  if (status != null) status.setText("Lista cargada correctamente.");
+                  renderM3UEntries();
+              }
+
+              void renderM3UEntries() {
+                  if (listArea == null) return;
+                  listArea.removeAllViews();
+                  if (count != null) count.setText("Canales encontrados: " + m3uEntries.size());
+                  for (JSONObject item : m3uEntries) {
+                      String name = item.optString("name", "Canal");
+                      String group = item.optString("category_name", "Otros");
+                      TextView row = label("▶   " + name + "\n" + group, 14);
+                      row.setTextColor(WHITE);
+                      row.setPadding(dp(13), dp(10), dp(10), dp(10));
+                      row.setBackground(outlined(0xff101a30, 0xff167bff, 12));
+                      LinearLayout.LayoutParams lp = match(dp(58));
+                      lp.bottomMargin = dp(6);
+                      listArea.addView(row, lp);
+                      row.setOnClickListener(v -> playUrl(item.optString("direct_source"), name));
+                  }
               }
 
               JSONArray playlists() {
@@ -5092,5 +5292,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-3.7
+          name: DESOSIRRI-IPTV-APK-3.9
           path: app/build/outputs/apk/debug/app-debug.apk
