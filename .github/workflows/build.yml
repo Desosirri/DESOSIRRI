@@ -3110,7 +3110,7 @@ jobs:
                   minSdk 23
                   targetSdk 28
                   versionCode 20
-                  versionName '4.0'
+                  versionName '4.2'
               }
           }
 
@@ -5099,7 +5099,7 @@ jobs:
                   languageButton.setOnClickListener(v -> chooseLanguage());
                   languageRow.setOnClickListener(v -> chooseLanguage());
 
-                  TextView about = label("DESOSIRRI IPTV  ·  v4.0\n"
+                  TextView about = label("DESOSIRRI IPTV  ·  v4.2\n"
                       + (language.equals("en") ? "Integrated player · Xtream Codes · M3U" : "Reproductor integrado · Xtream Codes · M3U"), 12);
                   about.setGravity(Gravity.CENTER);
                   about.setTextColor(0xff9f91bd);
@@ -5156,6 +5156,19 @@ jobs:
                   listArea.setOrientation(LinearLayout.VERTICAL);
                   scroll.addView(listArea);
                   root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+                  // Integrated video player for M3U channels.
+                  playerView = new PlayerView(this);
+                  playerView.setLayoutParams(match(dp(205)));
+                  playerView.setUseController(true);
+                  playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+                  root.addView(playerView);
+
+                  Button fullscreen = btn("⛶ PANTALLA COMPLETA");
+                  LinearLayout.LayoutParams fullLp = match(dp(44));
+                  fullLp.topMargin = dp(6);
+                  root.addView(fullscreen, fullLp);
+                  fullscreen.setOnClickListener(v -> toggleFullscreen());
 
                   Button back = btn("VOLVER AL MENÚ");
                   LinearLayout.LayoutParams backLp = match(dp(44));
