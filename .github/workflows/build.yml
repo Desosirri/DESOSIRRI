@@ -3233,6 +3233,9 @@ jobs:
               boolean isFullscreen = false;
               boolean autoPlay = true;
               boolean keepScreenOn = true;
+              boolean blockAdultContent = true;
+              boolean subtitlesEnabled = true;
+              String subtitleLanguage = "";
 
               String enc(String value) throws Exception {
                   KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
@@ -3291,6 +3294,9 @@ jobs:
                   language = getPreferences(0).getString("language", "es");
                   autoPlay = getPreferences(0).getBoolean("auto_play", true);
                   keepScreenOn = getPreferences(0).getBoolean("keep_screen_on", true);
+                  blockAdultContent = getPreferences(0).getBoolean("block_adult_content", true);
+                  subtitlesEnabled = getPreferences(0).getBoolean("subtitles_enabled", true);
+                  subtitleLanguage = getPreferences(0).getString("subtitle_language", "");
                   applyKeepScreenOn();
                   showSplash();
               }
@@ -4281,14 +4287,18 @@ jobs:
 
                       int amount = 0;
                       for (JSONObject item : liveStreams) {
+                          if (blockAdultContent && isAdultContent(item)) continue;
                           if (key.equals("ALL") || countryFor(item).equals(key)) amount++;
                       }
                       addCountryCard(country[1], name, amount, key);
                       shown++;
                   }
 
+                  int safeChannelCount = 0;
+                  for (JSONObject item : liveStreams)
+                      if (!blockAdultContent || !isAdultContent(item)) safeChannelCount++;
                   if (count != null)
-                      count.setText("  " + liveStreams.size() + " "
+                      count.setText("  " + safeChannelCount + " "
                           + (language.equals("en") ? "channels" : "canales") + " · " + shown + " "
                           + (language.equals("en") ? "groups" : "secciones"));
 
@@ -4390,6 +4400,22 @@ jobs:
                   String n = Normalizer.normalize(value == null ? "" : value,
                       Normalizer.Form.NFD);
                   return n.replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
+              }
+
+              boolean isAdultContent(JSONObject item) {
+                  String raw = item.optString("name", "") + " "
+                      + item.optString("category_name", "") + " "
+                      + item.optString("group", "") + " "
+                      + item.optString("group-title", "") + " "
+                      + item.optString("category", "");
+                  String n = normalized(raw);
+                  String[] terms = {"xxx", "adult", "adults", "porn", "porno", "pornografia",
+                      "18+", "18 plus", "erotic", "erotico", "erotica", "sex", "hustler",
+                      "playboy", "penthouse", "brazzers", "private spice", "blue hustler"};
+                  for (String term : terms) {
+                      if (n.contains(term)) return true;
+                  }
+                  return false;
               }
 
               String countryFor(JSONObject item) {
@@ -4550,6 +4576,7 @@ jobs:
                   ArrayList<JSONObject> visible = new ArrayList<>();
 
                   for (JSONObject item : currentItems()) {
+                      if (blockAdultContent && isAdultContent(item)) continue;
                       String cat = item.optString("category_id", "");
                       String name = item.optString("name", "Contenido");
 
@@ -4833,6 +4860,7 @@ jobs:
                           .build();
 
                       if (playerView != null) playerView.setPlayer(player);
+                      applySubtitlePreferences();
 
                       MediaItem media = MediaItem.fromUri(Uri.parse(url));
                       player.setMediaItem(media);
@@ -4943,6 +4971,39 @@ jobs:
                   row.setOnClickListener(v -> toggle.setChecked(!toggle.isChecked()));
               }
 
+              void applySubtitlePreferences() {
+                  if (player == null) return;
+                  try {
+                      androidx.media3.common.TrackSelectionParameters.Builder builder =
+                          player.getTrackSelectionParameters().buildUpon()
+                              .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitlesEnabled);
+                      if (subtitleLanguage.isEmpty()) builder.setPreferredTextLanguage(null);
+                      else builder.setPreferredTextLanguage(subtitleLanguage);
+                      player.setTrackSelectionParameters(builder.build());
+                  } catch (Exception ignored) {}
+              }
+
+              void chooseSubtitleLanguage() {
+                  String[] labels = language.equals("en")
+                      ? new String[]{"Automatic", "Spanish", "English", "French"}
+                      : new String[]{"Automático", "Español", "Inglés", "Francés"};
+                  String[] codes = {"", "es", "en", "fr"};
+                  int selected = 0;
+                  for (int i = 0; i < codes.length; i++)
+                      if (codes[i].equals(subtitleLanguage)) selected = i;
+                  new AlertDialog.Builder(this)
+                      .setTitle(language.equals("en") ? "Subtitle language" : "Idioma de subtítulos")
+                      .setSingleChoiceItems(labels, selected, (dialog, which) -> {
+                          subtitleLanguage = codes[which];
+                          getPreferences(0).edit().putString("subtitle_language", subtitleLanguage).apply();
+                          applySubtitlePreferences();
+                          dialog.dismiss();
+                          showSettings();
+                      })
+                      .setNegativeButton(language.equals("en") ? "Cancel" : "Cancelar", null)
+                      .show();
+              }
+
               void showSettings() {
                   releasePlayer();
                   baseScreen();
@@ -4983,6 +5044,44 @@ jobs:
                           getPreferences(0).edit().putBoolean("keep_screen_on", checked).apply();
                           applyKeepScreenOn();
                       });
+
+                  addSettingSwitch(options,
+                      language.equals("en") ? "Block adult / XXX channels" : "Bloquear canales para adultos / XXX",
+                      language.equals("en") ? "Hide channels and groups identified as adult content from Xtream and M3U lists." : "Oculta canales y grupos identificados como XXX en las listas Xtream y M3U.",
+                      blockAdultContent, (button, checked) -> {
+                          blockAdultContent = checked;
+                          getPreferences(0).edit().putBoolean("block_adult_content", checked).apply();
+                          Toast.makeText(this, checked
+                              ? (language.equals("en") ? "Adult channels hidden" : "Canales XXX ocultos")
+                              : (language.equals("en") ? "Adult channels visible" : "Canales XXX visibles"), Toast.LENGTH_SHORT).show();
+                      });
+
+                  addSettingSwitch(options,
+                      language.equals("en") ? "Subtitles" : "Subtítulos",
+                      language.equals("en") ? "Enable subtitle tracks when the movie or channel provides them." : "Activa las pistas de subtítulos cuando la película o el canal las incluya.",
+                      subtitlesEnabled, (button, checked) -> {
+                          subtitlesEnabled = checked;
+                          getPreferences(0).edit().putBoolean("subtitles_enabled", checked).apply();
+                          applySubtitlePreferences();
+                      });
+
+                  LinearLayout subtitleRow = new LinearLayout(this);
+                  subtitleRow.setGravity(Gravity.CENTER_VERTICAL);
+                  subtitleRow.setPadding(dp(14), dp(8), dp(14), dp(8));
+                  subtitleRow.setBackground(outlined(PANEL, 0xff49366b, 14));
+                  TextView subtitleLabel = label(language.equals("en") ? "Subtitle language" : "Idioma de subtítulos", 14);
+                  subtitleLabel.setTypeface(null, Typeface.BOLD);
+                  subtitleRow.addView(subtitleLabel, new LinearLayout.LayoutParams(0, dp(42), 1));
+                  String subtitleName = subtitleLanguage.isEmpty() ? (language.equals("en") ? "Auto" : "Automático")
+                      : subtitleLanguage.equals("es") ? "Español" : subtitleLanguage.equals("en") ? "English" : "Français";
+                  Button subtitleLanguageButton = btn(subtitleName + " ▾");
+                  subtitleLanguageButton.setTextSize(11);
+                  subtitleRow.addView(subtitleLanguageButton, new LinearLayout.LayoutParams(-2, dp(40)));
+                  LinearLayout.LayoutParams subtitleRowLp = match(dp(60));
+                  subtitleRowLp.bottomMargin = dp(10);
+                  options.addView(subtitleRow, subtitleRowLp);
+                  subtitleLanguageButton.setOnClickListener(v -> chooseSubtitleLanguage());
+                  subtitleRow.setOnClickListener(v -> chooseSubtitleLanguage());
 
                   LinearLayout languageRow = new LinearLayout(this);
                   languageRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -5183,8 +5282,14 @@ jobs:
               void renderM3UEntries() {
                   if (listArea == null) return;
                   listArea.removeAllViews();
-                  if (count != null) count.setText("Canales encontrados: " + m3uEntries.size());
+                  int visibleM3U = 0;
                   for (JSONObject item : m3uEntries) {
+                      if (blockAdultContent && isAdultContent(item)) continue;
+                      visibleM3U++;
+                  }
+                  if (count != null) count.setText("Canales encontrados: " + visibleM3U);
+                  for (JSONObject item : m3uEntries) {
+                      if (blockAdultContent && isAdultContent(item)) continue;
                       String name = item.optString("name", "Canal");
                       String group = item.optString("category_name", "Otros");
                       TextView row = label("▶   " + name + "\n" + group, 14);
