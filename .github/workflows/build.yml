@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 3.9
+name: Build DESOSIRRI IPTV 4.3
 
 on:
   workflow_dispatch:
@@ -3224,6 +3224,9 @@ jobs:
               LinearLayout listArea;
               TextView status;
               TextView count;
+              TextView m3uNowPlaying;
+              EditText m3uSearchInput;
+              LinearLayout m3uLoadPanel;
               EditText serverInput;
               EditText userInput;
               EditText passInput;
@@ -5113,43 +5116,70 @@ jobs:
               void showM3U() {
                   releasePlayer();
                   baseScreen();
-                  root.setPadding(dp(16), dp(14), dp(16), dp(12));
+                  root.setPadding(dp(14), dp(8), dp(14), dp(8));
 
-                  TextView title = label("CARGAR LISTA M3U", 23);
-                  title.setTypeface(null, 1);
+                  TextView title = label("DESOSIRRI IPTV · M3U", 20);
+                  title.setTypeface(null, Typeface.BOLD);
                   title.setTextColor(WHITE);
                   title.setGravity(Gravity.CENTER);
-                  root.addView(title, match(dp(48)));
+                  root.addView(title, match(dp(38)));
 
-                  TextView help = label("Puedes elegir un archivo de tu teléfono o pegar el enlace M3U.", 12);
-                  help.setTextColor(0xffb9c8e8);
-                  help.setGravity(Gravity.CENTER);
-                  root.addView(help, match(dp(42)));
+                  LinearLayout loadedHeader = new LinearLayout(this);
+                  loadedHeader.setGravity(Gravity.CENTER_VERTICAL);
+                  count = label("Canales encontrados: " + m3uEntries.size(), 12);
+                  count.setTextColor(0xffc9baff);
+                  loadedHeader.addView(count, new LinearLayout.LayoutParams(0, dp(36), 1));
+                  Button changeList = btn("CAMBIAR LISTA");
+                  changeList.setTextSize(11);
+                  loadedHeader.addView(changeList, new LinearLayout.LayoutParams(-2, dp(36)));
+                  root.addView(loadedHeader, match(dp(38)));
 
+                  m3uLoadPanel = new LinearLayout(this);
+                  m3uLoadPanel.setOrientation(LinearLayout.VERTICAL);
                   EditText urlInput = field("Pega aquí tu URL M3U (http:// o https://)", false);
-                  root.addView(urlInput, match(dp(50)));
-
+                  m3uLoadPanel.addView(urlInput, match(dp(46)));
                   Button loadUrl = btn("CARGAR URL M3U");
-                  LinearLayout.LayoutParams urlLp = match(dp(48));
-                  urlLp.topMargin = dp(8);
-                  root.addView(loadUrl, urlLp);
-
+                  LinearLayout.LayoutParams urlLp = match(dp(42));
+                  urlLp.topMargin = dp(5);
+                  m3uLoadPanel.addView(loadUrl, urlLp);
                   Button chooseFile = btn("SELECCIONAR ARCHIVO M3U");
-                  LinearLayout.LayoutParams fileLp = match(dp(48));
-                  fileLp.topMargin = dp(8);
-                  root.addView(chooseFile, fileLp);
+                  LinearLayout.LayoutParams fileLp = match(dp(42));
+                  fileLp.topMargin = dp(5);
+                  m3uLoadPanel.addView(chooseFile, fileLp);
+                  root.addView(m3uLoadPanel, match(-2));
+                  if (!m3uEntries.isEmpty()) m3uLoadPanel.setVisibility(View.GONE);
 
-                  status = label("Carga una lista M3U para ver sus canales.", 12);
+                  status = label(m3uEntries.isEmpty() ? "Carga una lista para comenzar." : "Lista cargada correctamente.", 11);
                   status.setTextColor(0xff9fc8ff);
                   status.setGravity(Gravity.CENTER);
-                  LinearLayout.LayoutParams statusLp = match(dp(40));
-                  statusLp.topMargin = dp(5);
-                  root.addView(status, statusLp);
+                  root.addView(status, match(dp(25)));
 
-                  count = label("", 13);
-                  count.setTextColor(0xffd7e5ff);
-                  count.setGravity(Gravity.CENTER);
-                  root.addView(count, match(dp(30)));
+                  m3uNowPlaying = label("Selecciona un canal para reproducirlo", 13);
+                  m3uNowPlaying.setTextColor(WHITE);
+                  m3uNowPlaying.setTypeface(null, Typeface.BOLD);
+                  m3uNowPlaying.setPadding(dp(4), 0, dp(4), 0);
+                  root.addView(m3uNowPlaying, match(dp(28)));
+
+                  playerView = new PlayerView(this);
+                  playerView.setUseController(true);
+                  playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+                  playerView.setBackgroundColor(0xff080611);
+                  root.addView(playerView, match(dp(190)));
+
+                  Button fullscreen = btn("⛶ PANTALLA COMPLETA");
+                  LinearLayout.LayoutParams fullLp = match(dp(38));
+                  fullLp.topMargin = dp(4);
+                  root.addView(fullscreen, fullLp);
+                  fullscreen.setOnClickListener(v -> toggleFullscreen());
+
+                  TextView listTitle = label("CANALES DISPONIBLES", 13);
+                  listTitle.setTextColor(0xffc9baff);
+                  listTitle.setTypeface(null, Typeface.BOLD);
+                  listTitle.setPadding(dp(3), dp(5), 0, dp(3));
+                  root.addView(listTitle, match(dp(28)));
+
+                  m3uSearchInput = field("Buscar canal...", false);
+                  root.addView(m3uSearchInput, match(dp(44)));
 
                   ScrollView scroll = new ScrollView(this);
                   listArea = new LinearLayout(this);
@@ -5157,25 +5187,15 @@ jobs:
                   scroll.addView(listArea);
                   root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-                  // Integrated video player for M3U channels.
-                  playerView = new PlayerView(this);
-                  playerView.setLayoutParams(match(dp(205)));
-                  playerView.setUseController(true);
-                  playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
-                  root.addView(playerView);
-
-                  Button fullscreen = btn("⛶ PANTALLA COMPLETA");
-                  LinearLayout.LayoutParams fullLp = match(dp(44));
-                  fullLp.topMargin = dp(6);
-                  root.addView(fullscreen, fullLp);
-                  fullscreen.setOnClickListener(v -> toggleFullscreen());
-
                   Button back = btn("VOLVER AL MENÚ");
-                  LinearLayout.LayoutParams backLp = match(dp(44));
-                  backLp.topMargin = dp(8);
+                  LinearLayout.LayoutParams backLp = match(dp(40));
+                  backLp.topMargin = dp(5);
                   root.addView(back, backLp);
                   back.setOnClickListener(v -> showHome());
 
+                  changeList.setOnClickListener(v -> {
+                      m3uLoadPanel.setVisibility(m3uLoadPanel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+                  });
                   loadUrl.setOnClickListener(v -> {
                       String url = urlInput.getText().toString().trim();
                       if (!(url.startsWith("http://") || url.startsWith("https://"))) {
@@ -5184,7 +5204,6 @@ jobs:
                       }
                       loadM3UFromUrl(url);
                   });
-
                   chooseFile.setOnClickListener(v -> {
                       Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                       intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -5193,7 +5212,11 @@ jobs:
                           new String[]{"audio/x-mpegurl", "application/vnd.apple.mpegurl", "text/plain", "application/octet-stream"});
                       startActivityForResult(intent, M3U_PICK_REQUEST);
                   });
-
+                  m3uSearchInput.addTextChangedListener(new TextWatcher() {
+                      @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
+                      @Override public void onTextChanged(CharSequence s, int st, int before, int count) { renderM3UEntries(); }
+                      @Override public void afterTextChanged(Editable e) {}
+                  });
                   if (!m3uEntries.isEmpty()) renderM3UEntries();
               }
 
@@ -5289,30 +5312,53 @@ jobs:
                   m3uEntries = parsed;
                   m3uPlaylistName = source;
                   if (status != null) status.setText("Lista cargada correctamente.");
+                  if (m3uLoadPanel != null) m3uLoadPanel.setVisibility(View.GONE);
+                  if (m3uNowPlaying != null) m3uNowPlaying.setText("Selecciona un canal para reproducirlo");
                   renderM3UEntries();
               }
 
               void renderM3UEntries() {
                   if (listArea == null) return;
                   listArea.removeAllViews();
+                  String filter = m3uSearchInput == null ? "" : m3uSearchInput.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
                   int visibleM3U = 0;
                   for (JSONObject item : m3uEntries) {
                       if (blockAdultContent && isAdultContent(item)) continue;
+                      String name = item.optString("name", "Canal").trim();
+                      String group = item.optString("category_name", "Otros").trim();
+                      if (name.isEmpty() || name.equalsIgnoreCase("undefined")) name = "Canal";
+                      if (group.isEmpty() || group.equalsIgnoreCase("undefined")) group = "Otros";
+                      if (!filter.isEmpty() && !name.toLowerCase(java.util.Locale.ROOT).contains(filter)
+                          && !group.toLowerCase(java.util.Locale.ROOT).contains(filter)) continue;
                       visibleM3U++;
                   }
-                  if (count != null) count.setText("Canales encontrados: " + visibleM3U);
+                  if (count != null) count.setText("Canales encontrados: " + visibleM3U + " / " + m3uEntries.size());
                   for (JSONObject item : m3uEntries) {
                       if (blockAdultContent && isAdultContent(item)) continue;
-                      String name = item.optString("name", "Canal");
-                      String group = item.optString("category_name", "Otros");
-                      TextView row = label("▶   " + name + "\n" + group, 14);
+                      String name = item.optString("name", "Canal").trim();
+                      String group = item.optString("category_name", "Otros").trim();
+                      if (name.isEmpty() || name.equalsIgnoreCase("undefined")) name = "Canal";
+                      if (group.isEmpty() || group.equalsIgnoreCase("undefined")) group = "Otros";
+                      if (!filter.isEmpty() && !name.toLowerCase(java.util.Locale.ROOT).contains(filter)
+                          && !group.toLowerCase(java.util.Locale.ROOT).contains(filter)) continue;
+                      TextView row = label("▶  " + name + "\n" + group, 13);
                       row.setTextColor(WHITE);
-                      row.setPadding(dp(13), dp(10), dp(10), dp(10));
-                      row.setBackground(outlined(0xff101a30, 0xff167bff, 12));
-                      LinearLayout.LayoutParams lp = match(dp(58));
-                      lp.bottomMargin = dp(6);
+                      row.setPadding(dp(12), dp(8), dp(10), dp(8));
+                      row.setBackground(outlined(0xff101a30, 0xff385b9a, 10));
+                      LinearLayout.LayoutParams lp = match(dp(54));
+                      lp.bottomMargin = dp(5);
                       listArea.addView(row, lp);
-                      row.setOnClickListener(v -> playUrl(item.optString("direct_source"), name));
+                      final String selectedName = name;
+                      row.setOnClickListener(v -> {
+                          if (m3uNowPlaying != null) m3uNowPlaying.setText("REPRODUCIENDO: " + selectedName);
+                          playUrl(item.optString("direct_source"), selectedName);
+                      });
+                  }
+                  if (visibleM3U == 0) {
+                      TextView empty = label("No se encontraron canales.", 13);
+                      empty.setTextColor(0xffb9c8e8);
+                      empty.setGravity(Gravity.CENTER);
+                      listArea.addView(empty, match(dp(48)));
                   }
               }
 
