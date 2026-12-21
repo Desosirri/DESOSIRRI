@@ -3911,7 +3911,7 @@ jobs:
                       earth.setImageBitmap(BitmapFactory.decodeStream(
                           getAssets().open("earth_banner.webp")));
                   } catch (Exception ignored) {}
-                  earth.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                  earth.setScaleType(ImageView.ScaleType.FIT_CENTER);
                   hero.addView(earth, new FrameLayout.LayoutParams(-1, -1));
 
                   View heroShade = new View(this);
