@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 4.8 - GUÍA TV M3U XMLTV
+name: Build DESOSIRRI IPTV 4.9 - BUFFERING MEJORADO
 
 on:
   workflow_dispatch:
@@ -5243,7 +5243,20 @@ jobs:
                       DefaultDataSource.Factory data =
                           new DefaultDataSource.Factory(this,http);
 
+                      // Buffer equilibrado: inicio relativamente rapido y mas margen
+                      // para reducir interrupciones durante la reproduccion.
+                      DefaultLoadControl loadControl =
+                          new DefaultLoadControl.Builder()
+                              .setBufferDurationsMs(
+                                  15000, // buffer minimo: 15 segundos
+                                  50000, // buffer maximo: 50 segundos
+                                  1500,  // inicio de reproduccion: 1.5 segundos
+                                  5000   // recuperacion tras buffering: 5 segundos
+                              )
+                              .build();
+
                       player = new ExoPlayer.Builder(this)
+                          .setLoadControl(loadControl)
                           .setMediaSourceFactory(new DefaultMediaSourceFactory(data))
                           .build();
 
