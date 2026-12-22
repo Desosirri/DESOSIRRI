@@ -4294,25 +4294,6 @@ jobs:
                   return new MetalTextView(this, value, size, redAccent);
               }
 
-              void addHomeStat(LinearLayout parent, String title, String value, int accent) {
-                  LinearLayout card = new LinearLayout(this);
-                  card.setOrientation(LinearLayout.VERTICAL);
-                  card.setGravity(Gravity.CENTER);
-                  card.setBackground(outlined(0xff101a32, accent, 10));
-                  TextView number = label(value, 16);
-                  number.setTypeface(null, 1);
-                  number.setTextColor(WHITE);
-                  number.setGravity(Gravity.CENTER);
-                  card.addView(number, match(dp(27)));
-                  TextView caption = label(title, 8);
-                  caption.setTextColor(0xffa9bad7);
-                  caption.setGravity(Gravity.CENTER);
-                  card.addView(caption, match(dp(17)));
-                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
-                  lp.setMargins(dp(2), 0, dp(2), 0);
-                  parent.addView(card, lp);
-              }
-
               void addSideItem(LinearLayout parent, String icon, String title,
                                boolean active, Runnable action) {
                   LinearLayout item = new LinearLayout(this);
