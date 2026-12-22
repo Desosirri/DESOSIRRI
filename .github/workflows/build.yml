@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 7.0 - ULTIMATE PREMIUM
+name: Build DESOSIRRI IPTV 8.1 - ELITE EDITION
 
 on:
   workflow_dispatch:
@@ -3109,8 +3109,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 26
-                  versionName '7.0'
+                  versionCode 28
+                  versionName '8.1'
               }
           }
 
@@ -3155,6 +3155,7 @@ jobs:
           EOF
 
           cat > app/src/main/java/com/desosirri/iptv/MainActivity.java <<'EOF'
+
           package com.desosirri.iptv;
           
           import android.app.*;
@@ -3177,6 +3178,8 @@ jobs:
           import java.util.concurrent.*;
           import javax.crypto.*;
           import javax.crypto.spec.*;
+          import javax.crypto.SecretKeyFactory;
+          import javax.crypto.spec.PBEKeySpec;
           import android.security.keystore.KeyGenParameterSpec;
           import android.security.keystore.KeyProperties;
           import org.json.*;
@@ -3213,6 +3216,12 @@ jobs:
               String searchText = "";
               String selectedCountry = "";
               static final int M3U_PICK_REQUEST = 739;
+              static final int BACKUP_EXPORT_REQUEST = 741;
+              static final int BACKUP_IMPORT_REQUEST = 742;
+              String activeProfileId = "main";
+              String activeProfileName = "Principal";
+              String pendingBackupPassword = "";
+              int sortMode = 0;
               ArrayList<JSONObject> m3uEntries = new ArrayList<>();
               String m3uPlaylistName = "Lista M3U";
               String m3uXmltvUrl = "";
@@ -3310,10 +3319,208 @@ jobs:
                   blockAdultContent = getPreferences(0).getBoolean("block_adult_content", true);
                   subtitlesEnabled = getPreferences(0).getBoolean("subtitles_enabled", true);
                   subtitleLanguage = getPreferences(0).getString("subtitle_language", "");
+                  ensureProfiles();
                   applyKeepScreenOn();
                   showSplash();
               }
           
+              String profileKeyForId(String id, String key) {
+                  return "profile_" + id + "_" + key;
+              }
+
+              String profileKey(String key) {
+                  return profileKeyForId(activeProfileId, key);
+              }
+
+              JSONArray profilesArray() {
+                  try { return new JSONArray(getPreferences(0).getString("profiles", "[]")); }
+                  catch (Exception e) { return new JSONArray(); }
+              }
+
+              void ensureProfiles() {
+                  android.content.SharedPreferences prefs = getPreferences(0);
+                  activeProfileId = prefs.getString("active_profile_id", "main");
+                  JSONArray profiles = profilesArray();
+                  if (profiles.length() == 0) {
+                      try {
+                          JSONObject main = new JSONObject();
+                          main.put("id", "main");
+                          main.put("name", "Principal");
+                          main.put("pin_hash", "");
+                          profiles.put(main);
+                          prefs.edit().putString("profiles", profiles.toString()).apply();
+                      } catch (Exception ignored) {}
+                  }
+                  boolean found = false;
+                  for (int i = 0; i < profiles.length(); i++) {
+                      JSONObject p = profiles.optJSONObject(i);
+                      if (p != null && activeProfileId.equals(p.optString("id"))) {
+                          activeProfileName = p.optString("name", "Principal");
+                          found = true;
+                          break;
+                      }
+                  }
+                  if (!found) {
+                      activeProfileId = "main";
+                      activeProfileName = "Principal";
+                      prefs.edit().putString("active_profile_id", activeProfileId).apply();
+                  }
+                  // Migración segura de favoritos e historial de versiones anteriores al perfil principal.
+                  if (prefs.contains("saved_favorites") && !prefs.contains(profileKeyForId("main", "saved_favorites")))
+                      prefs.edit().putString(profileKeyForId("main", "saved_favorites"), prefs.getString("saved_favorites", "[]")).apply();
+                  if (prefs.contains("watch_history") && !prefs.contains(profileKeyForId("main", "watch_history")))
+                      prefs.edit().putString(profileKeyForId("main", "watch_history"), prefs.getString("watch_history", "[]")).apply();
+              }
+
+              String pinHash(String id, String pin) {
+                  try {
+                      MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                      byte[] bytes = digest.digest(("DESOSIRRI:" + id + ":" + pin).getBytes(StandardCharsets.UTF_8));
+                      StringBuilder out = new StringBuilder();
+                      for (byte b : bytes) out.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+                      return out.toString();
+                  } catch (Exception e) { return ""; }
+              }
+
+              JSONObject findProfile(String id) {
+                  JSONArray profiles = profilesArray();
+                  for (int i = 0; i < profiles.length(); i++) {
+                      JSONObject p = profiles.optJSONObject(i);
+                      if (p != null && id.equals(p.optString("id"))) return p;
+                  }
+                  return null;
+              }
+
+              void showProfiles() {
+                  JSONArray profiles = profilesArray();
+                  ArrayList<JSONObject> entries = new ArrayList<>();
+                  ArrayList<String> labels = new ArrayList<>();
+                  for (int i = 0; i < profiles.length(); i++) {
+                      JSONObject p = profiles.optJSONObject(i);
+                      if (p == null) continue;
+                      entries.add(p);
+                      String name = p.optString("name", "Perfil");
+                      labels.add((activeProfileId.equals(p.optString("id")) ? "✓  " : "") + name + (p.optString("pin_hash", "").isEmpty() ? "" : "  🔒"));
+                  }
+                  new AlertDialog.Builder(this)
+                      .setTitle(language.equals("en") ? "PROFILES" : "PERFILES")
+                      .setItems(labels.toArray(new String[0]), (d, which) -> requestProfile(entries.get(which)))
+                      .setPositiveButton(language.equals("en") ? "＋ ADD PROFILE" : "＋ CREAR PERFIL", (d, w) -> createProfileDialog())
+                      .setNegativeButton(language.equals("en") ? "CLOSE" : "CERRAR", null)
+                      .show();
+              }
+
+              void requestProfile(JSONObject profile) {
+                  String id = profile.optString("id", "main");
+                  String hash = profile.optString("pin_hash", "");
+                  if (id.equals(activeProfileId)) {
+                      new AlertDialog.Builder(this)
+                          .setTitle(profile.optString("name", "Perfil"))
+                          .setItems(new String[]{language.equals("en") ? "Change PIN" : "Cambiar PIN", language.equals("en") ? "Delete profile" : "Eliminar perfil"}, (d, choice) -> {
+                              if (choice == 0) changeProfilePin(profile);
+                              else deleteProfile(profile);
+                          })
+                          .setNegativeButton(language.equals("en") ? "CLOSE" : "CERRAR", null).show();
+                      return;
+                  }
+                  if (hash.isEmpty()) { activateProfile(profile); return; }
+                  EditText pin = field(language.equals("en") ? "Enter profile PIN" : "Introduce el PIN del perfil", false);
+                  pin.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+                  new AlertDialog.Builder(this)
+                      .setTitle(language.equals("en") ? "PROFILE PIN" : "PIN DEL PERFIL")
+                      .setView(pin)
+                      .setNegativeButton(language.equals("en") ? "CANCEL" : "CANCELAR", null)
+                      .setPositiveButton("OK", (d, w) -> {
+                          if (hash.equals(pinHash(id, pin.getText().toString()))) activateProfile(profile);
+                          else Toast.makeText(this, language.equals("en") ? "Incorrect PIN" : "PIN incorrecto", Toast.LENGTH_SHORT).show();
+                      }).show();
+              }
+
+              void activateProfile(JSONObject profile) {
+                  savePlaybackProgress();
+                  releasePlayer();
+                  activeProfileId = profile.optString("id", "main");
+                  activeProfileName = profile.optString("name", "Principal");
+                  getPreferences(0).edit().putString("active_profile_id", activeProfileId).apply();
+                  showHome();
+                  Toast.makeText(this, (language.equals("en") ? "Profile: " : "Perfil: ") + activeProfileName, Toast.LENGTH_SHORT).show();
+              }
+
+              void createProfileDialog() {
+                  LinearLayout panel = new LinearLayout(this);
+                  panel.setOrientation(LinearLayout.VERTICAL);
+                  panel.setPadding(dp(18), dp(8), dp(18), 0);
+                  EditText name = field(language.equals("en") ? "Profile name" : "Nombre del perfil", false);
+                  EditText pin = field(language.equals("en") ? "Optional PIN (4-8 digits)" : "PIN opcional (4-8 dígitos)", false);
+                  pin.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.NUMBER_VARIATION_PASSWORD);
+                  panel.addView(name, match(dp(48)));
+                  panel.addView(pin, match(dp(48)));
+                  new AlertDialog.Builder(this).setTitle(language.equals("en") ? "NEW PROFILE" : "NUEVO PERFIL")
+                      .setView(panel).setNegativeButton(language.equals("en") ? "CANCEL" : "CANCELAR", null)
+                      .setPositiveButton(language.equals("en") ? "CREATE" : "CREAR", (d, w) -> {
+                          String profileName = name.getText().toString().trim();
+                          String code = pin.getText().toString().trim();
+                          if (profileName.isEmpty()) { Toast.makeText(this, "Escribe un nombre para el perfil.", Toast.LENGTH_SHORT).show(); return; }
+                          if (!code.isEmpty() && (code.length() < 4 || code.length() > 8)) { Toast.makeText(this, "El PIN debe tener entre 4 y 8 dígitos.", Toast.LENGTH_SHORT).show(); return; }
+                          JSONArray all = profilesArray();
+                          if (all.length() >= 8) { Toast.makeText(this, "Máximo 8 perfiles.", Toast.LENGTH_SHORT).show(); return; }
+                          try {
+                              String id = "p" + System.currentTimeMillis();
+                              JSONObject p = new JSONObject(); p.put("id", id); p.put("name", profileName); p.put("pin_hash", code.isEmpty() ? "" : pinHash(id, code));
+                              all.put(p);
+                              getPreferences(0).edit().putString("profiles", all.toString()).apply();
+                              activateProfile(p);
+                          } catch (Exception ignored) {}
+                      }).show();
+              }
+
+              void changeProfilePin(JSONObject profile) {
+                  String id = profile.optString("id", "main");
+                  LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL); panel.setPadding(dp(18), dp(8), dp(18), 0);
+                  EditText oldPin = field(language.equals("en") ? "Current PIN (if set)" : "PIN actual (si existe)", false);
+                  EditText newPin = field(language.equals("en") ? "New PIN (blank removes it)" : "Nuevo PIN (vacío lo elimina)", false);
+                  oldPin.setInputType(18); newPin.setInputType(18); panel.addView(oldPin, match(dp(46))); panel.addView(newPin, match(dp(46)));
+                  new AlertDialog.Builder(this).setTitle(language.equals("en") ? "CHANGE PROFILE PIN" : "CAMBIAR PIN") .setView(panel)
+                      .setNegativeButton("CANCELAR", null).setPositiveButton("GUARDAR", (d,w) -> {
+                          String old = profile.optString("pin_hash", ""); String entered = oldPin.getText().toString(); String next = newPin.getText().toString();
+                          if (!old.isEmpty() && !old.equals(pinHash(id, entered))) { Toast.makeText(this, "PIN actual incorrecto.", Toast.LENGTH_SHORT).show(); return; }
+                          if (!next.isEmpty() && (next.length() < 4 || next.length() > 8)) { Toast.makeText(this, "El PIN debe tener entre 4 y 8 dígitos.", Toast.LENGTH_SHORT).show(); return; }
+                          try {
+                              JSONArray all = profilesArray();
+                              for (int i=0; i<all.length(); i++) {
+                                  JSONObject saved = all.optJSONObject(i);
+                                  if (saved != null && id.equals(saved.optString("id"))) {
+                                      saved.put("pin_hash", next.isEmpty() ? "" : pinHash(id, next));
+                                  }
+                              }
+                              saveProfiles(all);
+                              Toast.makeText(this, "PIN actualizado.", Toast.LENGTH_SHORT).show();
+                          } catch (Exception ignored) {}
+                      }).show();
+              }
+
+              void saveProfiles(JSONArray all) { getPreferences(0).edit().putString("profiles", all.toString()).apply(); }
+
+              void deleteProfile(JSONObject profile) {
+                  String id = profile.optString("id", "main");
+                  if ("main".equals(id)) { Toast.makeText(this, "El perfil principal no se puede eliminar.", Toast.LENGTH_SHORT).show(); return; }
+                  new AlertDialog.Builder(this).setTitle(language.equals("en") ? "DELETE PROFILE?" : "¿ELIMINAR PERFIL?")
+                      .setMessage(language.equals("en") ? "Its favorites and watch history will also be deleted." : "También se eliminarán sus favoritos e historial.")
+                      .setNegativeButton("CANCELAR", null).setPositiveButton("ELIMINAR", (d,w) -> {
+                          JSONArray old = profilesArray(); JSONArray next = new JSONArray();
+                          for (int i=0;i<old.length();i++) { JSONObject p=old.optJSONObject(i); if (p!=null && !id.equals(p.optString("id"))) next.put(p); }
+                          saveProfiles(next);
+                          getPreferences(0).edit().remove(profileKeyForId(id,"saved_favorites")).remove(profileKeyForId(id,"watch_history")).apply();
+                          if (id.equals(activeProfileId)) {
+                              activeProfileId = "main";
+                              JSONObject mainProfile = findProfile("main");
+                              activeProfileName = mainProfile == null ? "Principal" : mainProfile.optString("name", "Principal");
+                              getPreferences(0).edit().putString("active_profile_id", "main").apply();
+                              showHome();
+                          } else showProfiles();
+                      }).show();
+              }
+
               int dp(float n) {
                   return (int)(n * getResources().getDisplayMetrics().density + 0.5f);
               }
@@ -3565,7 +3772,7 @@ jobs:
                   nameLp.topMargin = dp(5);
                   brand.addView(brandName, nameLp);
           
-                  TextView brandSub = label("PREMIUM IPTV PLAYER  •  VERSION 7.0", 11);
+                  TextView brandSub = label("PREMIUM IPTV PLAYER  •  VERSION 8.0", 11);
                   brandSub.setTextColor(0xff8fc7ff);
                   brandSub.setGravity(Gravity.CENTER);
                   brand.addView(brandSub, match(dp(25)));
@@ -3964,6 +4171,16 @@ jobs:
                   brandTag.setTypeface(null, Typeface.BOLD);
                   header.addView(brandTag, new LinearLayout.LayoutParams(-2, -1));
           
+                  Button profileButton = btn("👤");
+                  profileButton.setTextSize(14);
+                  profileButton.setMinWidth(0);
+                  profileButton.setPadding(dp(8), 0, dp(8), 0);
+                  profileButton.setBackground(outlined(0xff101a31, 0xff2858a8, 16));
+                  LinearLayout.LayoutParams profileLp = new LinearLayout.LayoutParams(-2, dp(34));
+                  profileLp.leftMargin = dp(6);
+                  header.addView(profileButton, profileLp);
+                  profileButton.setOnClickListener(v -> showProfiles());
+
                   Button lang = btn(language.equals("en") ? "EN" : "ES");
                   lang.setTextSize(10);
                   lang.setMinWidth(0);
@@ -3992,7 +4209,7 @@ jobs:
                   scroll.addView(content);
                   root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
           
-                  TextView greeting = label(language.equals("en") ? "WELCOME BACK" : "BIENVENIDO DE NUEVO", 11);
+                  TextView greeting = label((language.equals("en") ? "WELCOME BACK · " : "BIENVENIDO DE NUEVO · ") + activeProfileName, 11);
                   greeting.setTypeface(null, Typeface.BOLD);
                   greeting.setTextColor(0xff8da6ca);
                   content.addView(greeting, match(dp(23)));
@@ -4116,7 +4333,9 @@ jobs:
                   addHomeQuickCard(content, "▶", language.equals("en") ? "Continue watching" : "Continuar viendo",
                       language.equals("en") ? "Resume your recent movies and episodes" : "Retoma tus películas y episodios recientes",
                       0xff27c5d8, () -> showContinueWatching());
-          
+                  addRecentWatchSection(content);
+                  addHomeRecommendations(content);
+
                   TextView logout = label("⇥  " + tr("Cerrar sesión"), 11);
                   logout.setGravity(Gravity.CENTER);
                   logout.setTextColor(0xff9fb2d1);
@@ -4139,6 +4358,74 @@ jobs:
                   addHomeNavItem(nav, "•••", language.equals("en") ? "More" : "Más", false, () -> showMoreMenu(nav));
               }
           
+              void addHomeRecommendations(LinearLayout parent) {
+                  ArrayList<JSONObject> recommendations = new ArrayList<>();
+                  ArrayList<Boolean> isSeries = new ArrayList<>();
+                  for (JSONObject item : vodStreams) {
+                      if (item != null && parseRating(item) > 0) { recommendations.add(item); isSeries.add(false); }
+                  }
+                  for (JSONObject item : seriesStreams) {
+                      if (item != null && parseRating(item) > 0) { recommendations.add(item); isSeries.add(true); }
+                  }
+                  if (recommendations.isEmpty()) return;
+                  ArrayList<Integer> order = new ArrayList<>();
+                  for (int i=0; i<recommendations.size(); i++) order.add(i);
+                  Collections.sort(order, (a,b) -> Double.compare(parseRating(recommendations.get(b)), parseRating(recommendations.get(a))));
+                  TextView heading = label(language.equals("en") ? "TOP RATED FOR YOU" : "RECOMENDADOS · MEJOR VALORADOS", 11);
+                  heading.setTypeface(null, Typeface.BOLD);
+                  heading.setTextColor(0xffffc66d);
+                  LinearLayout.LayoutParams hp = match(dp(25)); hp.topMargin = dp(8);
+                  parent.addView(heading, hp);
+                  for (int n=0; n<Math.min(5, order.size()); n++) {
+                      int index = order.get(n);
+                      JSONObject item = recommendations.get(index);
+                      boolean series = isSeries.get(index);
+                      LinearLayout row = new LinearLayout(this);
+                      row.setGravity(Gravity.CENTER_VERTICAL);
+                      row.setPadding(dp(11), dp(7), dp(11), dp(7));
+                      row.setBackground(outlined(0xff111d34, 0xff70552b, 11));
+                      TextView name = label(item.optString("name", "Contenido"), 12);
+                      name.setMaxLines(1); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                      row.addView(name, new LinearLayout.LayoutParams(0, dp(36), 1));
+                      TextView rating = label("★ " + item.optString("rating", ""), 11);
+                      rating.setTextColor(0xffffc66d); row.addView(rating);
+                      LinearLayout.LayoutParams rp = match(dp(50)); rp.bottomMargin = dp(5); parent.addView(row, rp);
+                      row.setOnClickListener(v -> {
+                          currentSection = series ? "series" : "vod";
+                          if (series) showSeriesInfo(item); else showMovieInfo(item);
+                      });
+                  }
+              }
+
+              void addRecentWatchSection(LinearLayout parent) {
+                  JSONArray history = watchHistory();
+                  if (history.length() == 0) return;
+                  TextView heading = label(language.equals("en") ? "RECENTLY WATCHED" : "VISTO RECIENTEMENTE", 11);
+                  heading.setTypeface(null, Typeface.BOLD);
+                  heading.setTextColor(0xff55cfff);
+                  LinearLayout.LayoutParams hp = match(dp(25)); hp.topMargin = dp(5);
+                  parent.addView(heading, hp);
+                  for (int i=0; i<Math.min(3, history.length()); i++) {
+                      JSONObject entry = history.optJSONObject(i);
+                      if (entry == null) continue;
+                      final JSONObject selected = entry;
+                      LinearLayout row = new LinearLayout(this);
+                      row.setGravity(Gravity.CENTER_VERTICAL);
+                      row.setPadding(dp(11), dp(7), dp(11), dp(7));
+                      row.setBackground(outlined(0xff101a2d, 0xff263b5e, 11));
+                      TextView name = label("▶  " + entry.optString("name", "Contenido"), 12);
+                      name.setMaxLines(1); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                      row.addView(name, new LinearLayout.LayoutParams(0, dp(36), 1));
+                      TextView resume = label(language.equals("en") ? "RESUME" : "SEGUIR", 9);
+                      resume.setTextColor(0xff55cfff); row.addView(resume);
+                      LinearLayout.LayoutParams rp = match(dp(50)); rp.bottomMargin = dp(5); parent.addView(row, rp);
+                      row.setOnClickListener(v -> {
+                          try { playHistoryItem(dec(selected.optString("url_enc", "")), selected.optString("name", "Contenido"), selected.optLong("position", 0)); }
+                          catch (Exception e) { Toast.makeText(this, "No se pudo continuar este contenido.", Toast.LENGTH_SHORT).show(); }
+                      });
+                  }
+              }
+
               void addHomeStat(LinearLayout parent, String value, String caption, int accent) {
                   LinearLayout card = new LinearLayout(this);
                   card.setOrientation(LinearLayout.VERTICAL);
@@ -4234,6 +4521,8 @@ jobs:
                   if (player != null) menu.getMenu().add(language.equals("en") ? "Audio track" : "Pista de audio");
                   menu.getMenu().add("Catch Up");
                   menu.getMenu().add(language.equals("en") ? "Playlists" : "Playlists");
+                  menu.getMenu().add(language.equals("en") ? "Profiles" : "Perfiles");
+                  menu.getMenu().add(language.equals("en") ? "Backup / Restore" : "Copia de seguridad");
                   menu.getMenu().add("M3U");
                   menu.getMenu().add(language.equals("en") ? "Settings" : "Ajustes");
                   menu.setOnMenuItemClickListener(item -> {
@@ -4244,6 +4533,8 @@ jobs:
                       else if (selected.equals("Pista de audio") || selected.equals("Audio track")) showAudioTrackDialog();
                       else if (selected.equals("Catch Up")) showCatchUp();
                       else if (selected.equals("M3U")) showM3U();
+                      else if (selected.equals(language.equals("en") ? "Profiles" : "Perfiles")) showProfiles();
+                      else if (selected.equals(language.equals("en") ? "Backup / Restore" : "Copia de seguridad")) showBackupOptions();
                       else if (selected.equals(language.equals("en") ? "Settings" : "Ajustes")) showSettings();
                       else showPlaylists();
                       return true;
@@ -4760,10 +5051,24 @@ jobs:
                   searchInput.addTextChangedListener(new TextWatcher() {
                       public void beforeTextChanged(CharSequence s,int st,int c,int a) {}
                       public void onTextChanged(CharSequence s,int st,int before,int count) {
-                          searchText = s.toString().toLowerCase(Locale.ROOT);
+                          searchText = s.toString().toLowerCase(Locale.ROOT).trim();
                           renderItems();
                       }
                       public void afterTextChanged(Editable e) {}
+                  });
+
+                  Spinner sortSpinner = new Spinner(this);
+                  String[] sortLabels = language.equals("en")
+                      ? new String[]{"Recommended order", "Name A-Z", "Name Z-A", "Highest rating"}
+                      : new String[]{"Orden recomendado", "Nombre A-Z", "Nombre Z-A", "Mejor puntuación"};
+                  ArrayAdapter<String> sortAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, sortLabels);
+                  sortSpinner.setAdapter(sortAdapter);
+                  LinearLayout.LayoutParams sortLp = match(dp(40)); sortLp.topMargin = dp(4);
+                  root.addView(sortSpinner, sortLp);
+                  sortSpinner.setSelection(sortMode);
+                  sortSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+                      public void onNothingSelected(android.widget.AdapterView<?> p) {}
+                      public void onItemSelected(android.widget.AdapterView<?> p, View v, int position, long id) { sortMode = position; renderItems(); }
                   });
           
                   count = label("",13);
@@ -4799,7 +5104,7 @@ jobs:
               }
           
               JSONArray savedFavorites() {
-                  try { return new JSONArray(getPreferences(0).getString("saved_favorites", "[]")); }
+                  try { return new JSONArray(getPreferences(0).getString(profileKey("saved_favorites"), "[]")); }
                   catch (Exception e) { return new JSONArray(); }
               }
           
@@ -4830,7 +5135,7 @@ jobs:
                           f.put("url", enc(url));
                           next.put(f);
                       }
-                      getPreferences(0).edit().putString("saved_favorites", next.toString()).apply();
+                      getPreferences(0).edit().putString(profileKey("saved_favorites"), next.toString()).apply();
                       if (star != null) star.setText(removed ? "☆" : "★");
                       Toast.makeText(this, removed
                           ? (language.equals("en") ? "Removed from favorites" : "Quitado de favoritos")
@@ -5101,6 +5406,11 @@ jobs:
                   return url;
               }
           
+              double parseRating(JSONObject item) {
+                  try { return Double.parseDouble(item.optString("rating", "0")); }
+                  catch (Exception e) { return 0.0; }
+              }
+
               void renderItems() {
                   if (listArea == null) return;
           
@@ -5120,10 +5430,20 @@ jobs:
                               continue;
                       }
           
-                      if (!name.toLowerCase(Locale.ROOT).contains(searchText))
-                          continue;
-          
+                      String searchable = (name + " " + item.optString("category_name", "") + " "
+                          + item.optString("genre", "") + " " + item.optString("plot", "") + " "
+                          + item.optString("releaseDate", item.optString("releasedate", "")))
+                          .toLowerCase(Locale.ROOT);
+                      if (!searchable.contains(searchText)) continue;
                       visible.add(item);
+                  }
+
+                  if (sortMode == 1) {
+                      Collections.sort(visible, (a,b) -> a.optString("name", "").compareToIgnoreCase(b.optString("name", "")));
+                  } else if (sortMode == 2) {
+                      Collections.sort(visible, (a,b) -> b.optString("name", "").compareToIgnoreCase(a.optString("name", "")));
+                  } else if (sortMode == 3) {
+                      Collections.sort(visible, (a,b) -> Double.compare(parseRating(b), parseRating(a)));
                   }
           
                   if (count != null)
@@ -5274,12 +5594,14 @@ jobs:
                           URL url = new URL(requestedUrl);
                           connection = (HttpURLConnection) url.openConnection();
                           connection.setInstanceFollowRedirects(true);
-                          connection.setConnectTimeout(15000);
-                          connection.setReadTimeout(20000);
-                          connection.setUseCaches(true);
-                          connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) DESOSIRRI IPTV/7.0");
-                          connection.setRequestProperty("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8");
-                          connection.setRequestProperty("Connection", "keep-alive");
+                          connection.setConnectTimeout(20000);
+                          connection.setReadTimeout(25000);
+                          connection.setUseCaches(false);
+                          connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 DESOSIRRI IPTV/8.1");
+                          // Do not request AVIF: older Android decoders cannot display it.
+                          connection.setRequestProperty("Accept", "image/jpeg,image/png,image/webp,image/gif,image/*;q=0.9,*/*;q=0.8");
+                          connection.setRequestProperty("Accept-Encoding", "identity");
+                          connection.setRequestProperty("Connection", "close");
                           if (base != null && !base.isEmpty())
                               connection.setRequestProperty("Referer", base.endsWith("/") ? base : base + "/");
                           connection.connect();
@@ -5288,19 +5610,29 @@ jobs:
                           if (response < 200 || response >= 300)
                               throw new Exception("HTTP " + response);
           
-                          Bitmap bitmap;
-                          try (InputStream in = new java.io.BufferedInputStream(connection.getInputStream())) {
-                              bitmap = BitmapFactory.decodeStream(in);
+                          byte[] imageBytes;
+                          try (InputStream in = new java.io.BufferedInputStream(connection.getInputStream());
+                               ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                              byte[] buffer = new byte[8192];
+                              int count;
+                              while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+                              imageBytes = out.toByteArray();
                           }
           
+                          BitmapFactory.Options options = new BitmapFactory.Options();
+                          options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                          Bitmap bitmap = BitmapFactory.decodeByteArray(
+                              imageBytes, 0, imageBytes.length, options);
+          
                           if (bitmap != null) {
+                              final Bitmap loadedBitmap = bitmap;
                               handler.post(() -> {
                                   if (requestedUrl.equals(view.getTag()))
-                                      view.setImageBitmap(bitmap);
+                                      view.setImageBitmap(loadedBitmap);
                               });
                           }
                       } catch (Exception ignored) {
-                          // Keep the placeholder when the provider blocks or omits artwork.
+                          // Keep the placeholder if the server does not return a supported image.
                       } finally {
                           if (connection != null) connection.disconnect();
                       }
@@ -5321,7 +5653,7 @@ jobs:
                           HttpURLConnection c = (HttpURLConnection)new URL(api).openConnection();
                           c.setConnectTimeout(15000);
                           c.setReadTimeout(20000);
-                          c.setRequestProperty("User-Agent", "DESOSIRRI IPTV/7.0");
+                          c.setRequestProperty("User-Agent", "DESOSIRRI IPTV/8.0");
                           try (InputStream in = c.getInputStream();
                                ByteArrayOutputStream out = new ByteArrayOutputStream()) {
                               byte[] buf = new byte[8192];
@@ -5753,7 +6085,7 @@ jobs:
               }
           
               JSONArray watchHistory() {
-                  try { return new JSONArray(getPreferences(0).getString("watch_history", "[]")); }
+                  try { return new JSONArray(getPreferences(0).getString(profileKey("watch_history"), "[]")); }
                   catch (Exception e) { return new JSONArray(); }
               }
           
@@ -5780,10 +6112,153 @@ jobs:
                           catch (Exception ignored) {}
                           if (!same) next.put(prior);
                       }
-                      getPreferences(0).edit().putString("watch_history", next.toString()).apply();
+                      getPreferences(0).edit().putString(profileKey("watch_history"), next.toString()).apply();
                   } catch (Exception ignored) {}
               }
           
+              void showBackupOptions() {
+                  new AlertDialog.Builder(this)
+                      .setTitle(language.equals("en") ? "BACKUP & RESTORE" : "COPIA DE SEGURIDAD")
+                      .setItems(new String[]{language.equals("en") ? "Create encrypted backup" : "Crear copia cifrada", language.equals("en") ? "Restore backup" : "Restaurar copia"}, (d, which) -> askBackupPassword(which == 0))
+                      .setNegativeButton(language.equals("en") ? "CLOSE" : "CERRAR", null).show();
+              }
+
+              void askBackupPassword(boolean exporting) {
+                  if (!exporting) {
+                      Intent openIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                      openIntent.addCategory(Intent.CATEGORY_OPENABLE);
+                      openIntent.setType("application/octet-stream");
+                      startActivityForResult(openIntent, BACKUP_IMPORT_REQUEST);
+                      return;
+                  }
+                  EditText passwordInput = field(exporting
+                      ? (language.equals("en") ? "Backup password (8+ characters)" : "Contraseña de copia (8+ caracteres)")
+                      : (language.equals("en") ? "Backup password" : "Contraseña de la copia"), false);
+                  passwordInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                  new AlertDialog.Builder(this)
+                      .setTitle(exporting ? (language.equals("en") ? "ENCRYPT BACKUP" : "CIFRAR COPIA") : (language.equals("en") ? "UNLOCK BACKUP" : "ABRIR COPIA"))
+                      .setView(passwordInput)
+                      .setNegativeButton(language.equals("en") ? "CANCEL" : "CANCELAR", null)
+                      .setPositiveButton("CONTINUAR", (d,w) -> {
+                          String password = passwordInput.getText().toString();
+                          if (exporting && password.length() < 8) { Toast.makeText(this, "Usa al menos 8 caracteres.", Toast.LENGTH_LONG).show(); return; }
+                          if (password.isEmpty()) { Toast.makeText(this, "Introduce la contraseña.", Toast.LENGTH_SHORT).show(); return; }
+                          pendingBackupPassword = password;
+                          Intent intent = new Intent(exporting ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+                          intent.addCategory(Intent.CATEGORY_OPENABLE);
+                          intent.setType("application/octet-stream");
+                          if (exporting) intent.putExtra(Intent.EXTRA_TITLE, "DESOSIRRI-8.0-backup.dsr");
+                          startActivityForResult(intent, exporting ? BACKUP_EXPORT_REQUEST : BACKUP_IMPORT_REQUEST);
+                      }).show();
+              }
+
+              byte[] cryptBackup(byte[] input, String password, boolean encrypting) throws Exception {
+                  byte[] salt;
+                  byte[] iv;
+                  byte[] payload;
+                  if (encrypting) {
+                      salt = new byte[16]; iv = new byte[12];
+                      SecureRandom random = new SecureRandom(); random.nextBytes(salt); random.nextBytes(iv);
+                      payload = input;
+                  } else {
+                      if (input.length < 49 || input[0] != 'D' || input[1] != 'S' || input[2] != 'R' || input[3] != '8') throw new Exception("Archivo de copia no válido.");
+                      salt = Arrays.copyOfRange(input, 4, 20); iv = Arrays.copyOfRange(input, 20, 32); payload = Arrays.copyOfRange(input, 32, input.length);
+                  }
+                  PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, 120000, 256);
+                  byte[] keyBytes;
+                  try { keyBytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).getEncoded(); }
+                  finally { spec.clearPassword(); }
+                  Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                  cipher.init(encrypting ? Cipher.ENCRYPT_MODE : Cipher.DECRYPT_MODE, new SecretKeySpec(keyBytes, "AES"), new GCMParameterSpec(128, iv));
+                  byte[] result = cipher.doFinal(payload);
+                  if (!encrypting) return result;
+                  ByteArrayOutputStream output = new ByteArrayOutputStream();
+                  output.write(new byte[]{'D','S','R','8'}); output.write(salt); output.write(iv); output.write(result);
+                  return output.toByteArray();
+              }
+
+              JSONObject buildBackupData() throws Exception {
+                  JSONObject backup = new JSONObject(); backup.put("format", "DESOSIRRI_BACKUP_8");
+                  JSONArray profileData = new JSONArray(); JSONArray profiles = profilesArray();
+                  for (int i=0; i<profiles.length(); i++) {
+                      JSONObject profile = profiles.optJSONObject(i); if (profile == null) continue;
+                      String id = profile.optString("id", "main");
+                      JSONObject item = new JSONObject(); item.put("id", id); item.put("name", profile.optString("name", "Perfil")); item.put("pin_hash", profile.optString("pin_hash", ""));
+                      JSONArray favs = new JSONArray(getPreferences(0).getString(profileKeyForId(id, "saved_favorites"), "[]"));
+                      JSONArray safeFavs = new JSONArray();
+                      for (int f=0; f<favs.length(); f++) { JSONObject old=favs.optJSONObject(f); if(old==null)continue; JSONObject safe=new JSONObject(); safe.put("key",old.optString("key")); safe.put("name",old.optString("name")); safe.put("url",dec(old.optString("url"))); safeFavs.put(safe); }
+                      item.put("favorites", safeFavs);
+                      JSONArray history = new JSONArray(getPreferences(0).getString(profileKeyForId(id, "watch_history"), "[]"));
+                      JSONArray safeHistory = new JSONArray();
+                      for (int h=0; h<history.length(); h++) { JSONObject old=history.optJSONObject(h); if(old==null)continue; JSONObject safe=new JSONObject(); safe.put("name",old.optString("name")); safe.put("url",dec(old.optString("url_enc"))); safe.put("position",old.optLong("position")); safe.put("duration",old.optLong("duration")); safe.put("updated",old.optLong("updated")); safeHistory.put(safe); }
+                      item.put("history", safeHistory); profileData.put(item);
+                  }
+                  backup.put("profiles", profileData); backup.put("active_profile_id", activeProfileId);
+                  JSONObject settings = new JSONObject(); settings.put("language", language); settings.put("auto_play", autoPlay); settings.put("keep_screen_on", keepScreenOn); settings.put("block_adult_content", blockAdultContent); settings.put("subtitles_enabled", subtitlesEnabled); settings.put("subtitle_language", subtitleLanguage); backup.put("settings", settings);
+                  return backup;
+              }
+
+              void writeBackup(Uri uri) {
+                  try {
+                      byte[] plain = buildBackupData().toString().getBytes(StandardCharsets.UTF_8);
+                      byte[] encrypted = cryptBackup(plain, pendingBackupPassword, true);
+                      OutputStream out = getContentResolver().openOutputStream(uri);
+                      if (out == null) throw new Exception("No se pudo crear el archivo.");
+                      out.write(encrypted); out.flush(); out.close(); pendingBackupPassword = "";
+                      Toast.makeText(this, language.equals("en") ? "Encrypted backup created. Keep your password safe." : "Copia cifrada creada. Guarda bien tu contraseña.", Toast.LENGTH_LONG).show();
+                  } catch (Exception e) { pendingBackupPassword = ""; Toast.makeText(this, "No se pudo crear la copia: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
+              }
+
+              void readBackup(Uri uri) {
+                  executor.execute(() -> {
+                      try {
+                          InputStream in = getContentResolver().openInputStream(uri); if (in == null) throw new Exception("No se pudo abrir el archivo.");
+                          ByteArrayOutputStream out = new ByteArrayOutputStream(); byte[] buffer = new byte[8192]; int n; while((n=in.read(buffer))!=-1)out.write(buffer,0,n); in.close();
+                          byte[] encrypted = out.toByteArray();
+                          handler.post(() -> askRestorePassword(encrypted));
+                      } catch (Exception e) { handler.post(() -> Toast.makeText(this, "No se pudo leer la copia: " + e.getMessage(), Toast.LENGTH_LONG).show()); }
+                  });
+              }
+
+              void askRestorePassword(byte[] encrypted) {
+                  EditText input = field(language.equals("en") ? "Backup password" : "Contraseña de la copia", false);
+                  input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                  new AlertDialog.Builder(this).setTitle(language.equals("en") ? "RESTORE BACKUP" : "RESTAURAR COPIA").setView(input)
+                      .setNegativeButton("CANCELAR", null).setPositiveButton("RESTAURAR", (d,w) -> {
+                          try {
+                              String json = new String(cryptBackup(encrypted, input.getText().toString(), false), StandardCharsets.UTF_8);
+                              restoreBackupData(new JSONObject(json));
+                          } catch (Exception e) { Toast.makeText(this, "Contraseña incorrecta o copia dañada.", Toast.LENGTH_LONG).show(); }
+                      }).show();
+              }
+
+              void restoreBackupData(JSONObject backup) throws Exception {
+                  if (!"DESOSIRRI_BACKUP_8".equals(backup.optString("format"))) throw new Exception("Formato de copia no compatible.");
+                  JSONArray profiles = backup.optJSONArray("profiles"); if (profiles == null || profiles.length() == 0) throw new Exception("La copia no contiene perfiles.");
+                  JSONArray restoredProfiles = new JSONArray();
+                  android.content.SharedPreferences.Editor editor = getPreferences(0).edit();
+                  for (int i=0; i<profiles.length(); i++) {
+                      JSONObject p = profiles.optJSONObject(i); if (p == null) continue;
+                      String id = p.optString("id", "main"); JSONObject profile = new JSONObject(); profile.put("id", id); profile.put("name", p.optString("name", "Perfil")); profile.put("pin_hash", p.optString("pin_hash", "")); restoredProfiles.put(profile);
+                      JSONArray favs = p.optJSONArray("favorites"); JSONArray safeFavs = new JSONArray();
+                      if (favs != null) for (int f=0; f<favs.length(); f++) { JSONObject old=favs.optJSONObject(f); if(old==null)continue; JSONObject safe=new JSONObject(); safe.put("key",old.optString("key")); safe.put("name",old.optString("name")); safe.put("url",enc(old.optString("url"))); safeFavs.put(safe); }
+                      editor.putString(profileKeyForId(id,"saved_favorites"), safeFavs.toString());
+                      JSONArray history = p.optJSONArray("history"); JSONArray safeHistory = new JSONArray();
+                      if (history != null) for (int h=0; h<history.length(); h++) { JSONObject old=history.optJSONObject(h); if(old==null)continue; JSONObject safe=new JSONObject(); safe.put("name",old.optString("name")); safe.put("url_enc",enc(old.optString("url"))); safe.put("position",old.optLong("position")); safe.put("duration",old.optLong("duration")); safe.put("updated",old.optLong("updated")); safeHistory.put(safe); }
+                      editor.putString(profileKeyForId(id,"watch_history"), safeHistory.toString());
+                  }
+                  editor.putString("profiles", restoredProfiles.toString());
+                  String active = backup.optString("active_profile_id", restoredProfiles.optJSONObject(0).optString("id", "main"));
+                  editor.putString("active_profile_id", active);
+                  JSONObject settings = backup.optJSONObject("settings");
+                  if (settings != null) { editor.putString("language", settings.optString("language", "es")); editor.putBoolean("auto_play", settings.optBoolean("auto_play", true)); editor.putBoolean("keep_screen_on", settings.optBoolean("keep_screen_on", true)); editor.putBoolean("block_adult_content", settings.optBoolean("block_adult_content", true)); editor.putBoolean("subtitles_enabled", settings.optBoolean("subtitles_enabled", true)); editor.putString("subtitle_language", settings.optString("subtitle_language", "")); }
+                  editor.apply(); pendingBackupPassword = "";
+                  activeProfileId = active; JSONObject activeProfile = findProfile(active); activeProfileName = activeProfile == null ? "Principal" : activeProfile.optString("name", "Principal");
+                  if (settings != null) { language=settings.optString("language", "es"); autoPlay=settings.optBoolean("auto_play",true); keepScreenOn=settings.optBoolean("keep_screen_on",true); blockAdultContent=settings.optBoolean("block_adult_content",true); subtitlesEnabled=settings.optBoolean("subtitles_enabled",true); subtitleLanguage=settings.optString("subtitle_language",""); }
+                  applyKeepScreenOn(); showHome();
+                  Toast.makeText(this, language.equals("en") ? "Backup restored. Saved account logins were not included." : "Copia restaurada. Las cuentas guardadas no se incluyeron.", Toast.LENGTH_LONG).show();
+              }
+
               void playHistoryItem(String url, String name, long position) {
                   baseScreen();
                   TextView title = label(name, 17);
@@ -6103,7 +6578,7 @@ jobs:
                   languageButton.setOnClickListener(v -> chooseLanguage());
                   languageRow.setOnClickListener(v -> chooseLanguage());
           
-                  TextView about = label("DESOSIRRI IPTV  ·  v7.0\n"
+                  TextView about = label("DESOSIRRI IPTV  ·  v8.0\n"
                       + (language.equals("en") ? "Integrated player · Xtream Codes · M3U" : "Reproductor integrado · Xtream Codes · M3U"), 12);
                   about.setGravity(Gravity.CENTER);
                   about.setTextColor(0xff9f91bd);
@@ -6260,8 +6735,15 @@ jobs:
               @Override
               protected void onActivityResult(int requestCode, int resultCode, Intent data) {
                   super.onActivityResult(requestCode, resultCode, data);
-                  if (requestCode != M3U_PICK_REQUEST || resultCode != RESULT_OK || data == null) return;
+                  if (resultCode != RESULT_OK || data == null) {
+                      if (requestCode == BACKUP_EXPORT_REQUEST || requestCode == BACKUP_IMPORT_REQUEST) pendingBackupPassword = "";
+                      return;
+                  }
                   Uri uri = data.getData();
+                  if (uri == null) return;
+                  if (requestCode == BACKUP_EXPORT_REQUEST) { writeBackup(uri); return; }
+                  if (requestCode == BACKUP_IMPORT_REQUEST) { readBackup(uri); return; }
+                  if (requestCode != M3U_PICK_REQUEST) return;
                   if (uri == null) return;
                   status.setText("Leyendo archivo M3U...");
                   executor.execute(() -> {
@@ -6713,5 +7195,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-7.0
+          name: DESOSIRRI-IPTV-APK-8.1
           path: app/build/outputs/apk/debug/app-debug.apk
