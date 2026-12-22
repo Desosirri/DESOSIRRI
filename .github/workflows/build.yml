@@ -3452,7 +3452,7 @@ jobs:
                   panel.setPadding(dp(18), dp(8), dp(18), 0);
                   EditText name = field(language.equals("en") ? "Profile name" : "Nombre del perfil", false);
                   EditText pin = field(language.equals("en") ? "Optional PIN (4-8 digits)" : "PIN opcional (4-8 dígitos)", false);
-                  pin.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.NUMBER_VARIATION_PASSWORD);
+                  pin.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
                   panel.addView(name, match(dp(48)));
                   panel.addView(pin, match(dp(48)));
                   new AlertDialog.Builder(this).setTitle(language.equals("en") ? "NEW PROFILE" : "NUEVO PERFIL")
