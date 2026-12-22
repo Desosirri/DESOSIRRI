@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 8.1 - ELITE EDITION
+name: Build DESOSIRRI IPTV 8.2 - HEADER FIX
 
 on:
   workflow_dispatch:
@@ -3110,7 +3110,7 @@ jobs:
                   minSdk 23
                   targetSdk 28
                   versionCode 28
-                  versionName '8.2'
+                  versionName '8.1'
               }
           }
 
@@ -3654,6 +3654,32 @@ jobs:
                   return new LinearLayout.LayoutParams(-1, h);
               }
           
+              void addSectionBrandHeader() {
+                  LinearLayout header = new LinearLayout(this);
+                  header.setOrientation(LinearLayout.VERTICAL);
+                  header.setGravity(Gravity.CENTER_VERTICAL);
+                  header.setPadding(dp(5), dp(2), dp(5), dp(7));
+                  header.setBackground(outlined(0xff0c1830, 0xff2459a5, 12));
+
+                  TextView brand = label("DESOSIRRI IPTV", 21);
+                  brand.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+                  brand.setTextColor(0xfff4f7ff);
+                  brand.setSingleLine(true);
+                  brand.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                  brand.setGravity(Gravity.CENTER);
+                  header.addView(brand, match(dp(31)));
+
+                  TextView subtitle = label("PREMIUM IPTV PLAYER", 9);
+                  subtitle.setTextColor(0xff42cfff);
+                  subtitle.setTypeface(null, Typeface.BOLD);
+                  subtitle.setGravity(Gravity.CENTER);
+                  header.addView(subtitle, match(dp(16)));
+
+                  LinearLayout.LayoutParams lp = match(dp(54));
+                  lp.bottomMargin = dp(9);
+                  root.addView(header, lp);
+              }
+
               void baseScreen() {
                   root = new LinearLayout(this);
                   root.setOrientation(LinearLayout.VERTICAL);
@@ -4752,134 +4778,6 @@ jobs:
                   });
               }
           
-              boolean useWideLayout() {
-                  android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-                  return dm.widthPixels / dm.density >= 600;
-              }
-
-              void addWideChoice(LinearLayout parent, String text, boolean selected, Runnable action) {
-                  TextView choice = label(text, 12);
-                  choice.setGravity(Gravity.CENTER_VERTICAL);
-                  choice.setPadding(dp(10), dp(9), dp(8), dp(9));
-                  choice.setMaxLines(2);
-                  choice.setBackground(outlined(selected ? 0xff28204a : 0xff111d32,
-                      selected ? 0xff8655ff : 0xff263c60, 10));
-                  LinearLayout.LayoutParams lp = match(dp(43));
-                  lp.bottomMargin = dp(5);
-                  parent.addView(choice, lp);
-                  choice.setOnClickListener(v -> action.run());
-              }
-
-              void buildWideBrowser(boolean live) {
-                  TextView heading = label("DESOSIRRI IPTV   ·   " +
-                      (live ? "LIVE TV" : currentSection.equals("vod") ? "MOVIES" : "SERIES"), 20);
-                  heading.setTypeface(null, Typeface.BOLD);
-                  heading.setTextColor(0xffc8baff);
-                  LinearLayout.LayoutParams h = match(dp(48));
-                  h.bottomMargin = dp(8);
-                  root.addView(heading, h);
-
-                  LinearLayout columns = new LinearLayout(this);
-                  columns.setOrientation(LinearLayout.HORIZONTAL);
-                  columns.setGravity(Gravity.TOP);
-                  root.addView(columns, new LinearLayout.LayoutParams(-1, 0, 1));
-
-                  LinearLayout side = new LinearLayout(this);
-                  side.setOrientation(LinearLayout.VERTICAL);
-                  side.setPadding(dp(8), dp(8), dp(8), dp(8));
-                  side.setBackground(outlined(0xff0d172b, 0xff263d63, 14));
-                  LinearLayout.LayoutParams sideLp = new LinearLayout.LayoutParams(dp(190), -1);
-                  sideLp.rightMargin = dp(8);
-                  columns.addView(side, sideLp);
-                  TextView sideTitle = label(live ? "PAÍSES" : "CATEGORÍAS", 13);
-                  sideTitle.setTypeface(null, Typeface.BOLD);
-                  side.addView(sideTitle, match(dp(34)));
-                  ScrollView sideScroll = new ScrollView(this);
-                  LinearLayout sideItems = new LinearLayout(this);
-                  sideItems.setOrientation(LinearLayout.VERTICAL);
-                  sideScroll.addView(sideItems);
-                  side.addView(sideScroll, new LinearLayout.LayoutParams(-1, 0, 1));
-
-                  if (live) {
-                      String[][] countries = {
-                          {"ALL", "🌐 Todos los canales"}, {"RD", "🇩🇴 República Dominicana"},
-                          {"US", "🇺🇸 Estados Unidos"}, {"MX", "🇲🇽 México"},
-                          {"ES", "🇪🇸 España"}, {"PR", "🇵🇷 Puerto Rico"},
-                          {"CO", "🇨🇴 Colombia"}, {"VE", "🇻🇪 Venezuela"}, {"OTHER", "🌎 Otros"}
-                      };
-                      for (String[] c : countries) {
-                          final String k = c[0];
-                          addWideChoice(sideItems, c[1], selectedCountry.equals(k), () -> {
-                              selectedCountry = k;
-                              renderItems();
-                          });
-                      }
-                  } else {
-                      addWideChoice(sideItems, "Todas las categorías", currentCategory.isEmpty(), () -> {
-                          currentCategory = ""; renderItems();
-                      });
-                      for (JSONObject c : categories) {
-                          final String id = c.optString("category_id", "");
-                          String name = c.optString("category_name", "Categoría");
-                          addWideChoice(sideItems, name, currentCategory.equals(id), () -> {
-                              currentCategory = id; renderItems();
-                          });
-                      }
-                  }
-
-                  LinearLayout center = new LinearLayout(this);
-                  center.setOrientation(LinearLayout.VERTICAL);
-                  center.setPadding(dp(9), dp(8), dp(9), dp(8));
-                  center.setBackground(outlined(0xff0d172b, 0xff263d63, 14));
-                  columns.addView(center, new LinearLayout.LayoutParams(0, -1, 1.65f));
-                  searchInput = field(live ? "Buscar canales..." : "Buscar películas o series...", false);
-                  center.addView(searchInput, match(dp(46)));
-                  searchInput.addTextChangedListener(new TextWatcher() {
-                      public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
-                      public void onTextChanged(CharSequence s, int st, int before, int c) {
-                          searchText = s.toString().toLowerCase(Locale.ROOT).trim(); renderItems();
-                      }
-                      public void afterTextChanged(Editable e) {}
-                  });
-                  count = label("", 12);
-                  center.addView(count, match(dp(32)));
-                  ScrollView contentScroll = new ScrollView(this);
-                  contentScroll.setFillViewport(false);
-                  listArea = new LinearLayout(this);
-                  listArea.setOrientation(LinearLayout.VERTICAL);
-                  contentScroll.addView(listArea);
-                  center.addView(contentScroll, new LinearLayout.LayoutParams(-1, 0, 1));
-
-                  LinearLayout preview = new LinearLayout(this);
-                  preview.setOrientation(LinearLayout.VERTICAL);
-                  preview.setPadding(dp(8), dp(8), dp(8), dp(8));
-                  preview.setBackground(outlined(0xff0d172b, 0xff263d63, 14));
-                  LinearLayout.LayoutParams previewLp = new LinearLayout.LayoutParams(dp(310), -1);
-                  previewLp.leftMargin = dp(8);
-                  columns.addView(preview, previewLp);
-                  TextView previewTitle = label("VISTA PREVIA", 13);
-                  previewTitle.setTypeface(null, Typeface.BOLD);
-                  preview.addView(previewTitle, match(dp(30)));
-                  playerView = new PlayerView(this);
-                  playerView.setUseController(true);
-                  playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
-                  preview.addView(playerView, new LinearLayout.LayoutParams(-1, dp(190)));
-                  TextView hint = label(live ? "Selecciona un canal para reproducir" : "Selecciona un título para ver detalles", 11);
-                  hint.setTextColor(0xffaebbd2);
-                  LinearLayout.LayoutParams hintLp = match(dp(40)); hintLp.topMargin = dp(5);
-                  preview.addView(hint, hintLp);
-                  preview.addView(createPlaybackOptions(), match(dp(44)));
-                  Button fullscreen = btn("⛶ PANTALLA COMPLETA");
-                  LinearLayout.LayoutParams flp = match(dp(43)); flp.topMargin = dp(7);
-                  preview.addView(fullscreen, flp);
-                  fullscreen.setOnClickListener(v -> toggleFullscreen());
-                  Button back = btn("VOLVER AL MENÚ");
-                  LinearLayout.LayoutParams blp = match(dp(43)); blp.topMargin = dp(7);
-                  preview.addView(back, blp);
-                  back.setOnClickListener(v -> showHome());
-                  renderItems();
-              }
-
               void showCountries() {
                   releasePlayer();
                   currentSection = "live";
@@ -4887,6 +4785,7 @@ jobs:
                   showingCountries = true;
                   searchText = "";
                   baseScreen();
+                  addSectionBrandHeader();
           
                   TextView title = label("LIVE TV · PAÍSES", 24);
                   title.setTypeface(null, 1);
@@ -5013,7 +4912,7 @@ jobs:
                   searchText = "";
                   currentCategory = "";
                   baseScreen();
-                  if (useWideLayout()) { buildWideBrowser(true); return; }
+                  addSectionBrandHeader();
           
                   TextView title = label(flag + "  " + name, 22);
                   title.setTypeface(null, 1);
@@ -5135,7 +5034,7 @@ jobs:
               void showSection() {
                   releasePlayer();
                   baseScreen();
-                  if (useWideLayout()) { buildWideBrowser(false); return; }
+                  addSectionBrandHeader();
           
                   String heading = currentSection.equals("live") ? "LIVE TV"
                       : currentSection.equals("vod") ? tr("Películas").toUpperCase(Locale.ROOT)
@@ -5727,7 +5626,7 @@ jobs:
                           connection.setConnectTimeout(20000);
                           connection.setReadTimeout(25000);
                           connection.setUseCaches(false);
-                          connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 DESOSIRRI IPTV/8.2");
+                          connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 DESOSIRRI IPTV/8.1");
                           // Do not request AVIF: older Android decoders cannot display it.
                           connection.setRequestProperty("Accept", "image/jpeg,image/png,image/webp,image/gif,image/*;q=0.9,*/*;q=0.8");
                           connection.setRequestProperty("Accept-Encoding", "identity");
@@ -7325,5 +7224,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-8.1
+          name: DESOSIRRI-IPTV-APK-8.2-HEADER-FIX
           path: app/build/outputs/apk/debug/app-debug.apk
