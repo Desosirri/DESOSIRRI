@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 8.1 - ELITE EDITION
+name: Build DESOSIRRI IPTV 8.2 - PREMIUM INTERFACE
 
 on:
   workflow_dispatch:
@@ -3235,6 +3235,10 @@ jobs:
           
               LinearLayout root;
               LinearLayout listArea;
+              LinearLayout categoryArea;
+              LinearLayout contentArea;
+              LinearLayout previewArea;
+              boolean premiumWideLayout = false;
               TextView status;
               TextView count;
               TextView m3uNowPlaying;
@@ -3657,11 +3661,88 @@ jobs:
               void baseScreen() {
                   root = new LinearLayout(this);
                   root.setOrientation(LinearLayout.VERTICAL);
-                  root.setPadding(dp(16), dp(12), dp(16), dp(12));
-                  root.setBackgroundColor(BG);
+                  root.setPadding(dp(10), dp(8), dp(10), dp(8));
+                  root.setBackgroundColor(0xff080d1b);
                   setContentView(root);
               }
-          
+
+              LinearLayout premiumPanel(int color) {
+                  LinearLayout panel = new LinearLayout(this);
+                  panel.setOrientation(LinearLayout.VERTICAL);
+                  panel.setPadding(dp(9), dp(9), dp(9), dp(9));
+                  panel.setBackground(outlined(color, 0xff263b65, 16));
+                  return panel;
+              }
+
+              void beginPremiumLayout(String heading, String subtitle) {
+                  baseScreen();
+                  premiumWideLayout = getResources().getConfiguration().screenWidthDp >= 700;
+
+                  LinearLayout header = new LinearLayout(this);
+                  header.setOrientation(LinearLayout.HORIZONTAL);
+                  header.setGravity(Gravity.CENTER_VERTICAL);
+                  header.setPadding(dp(13), dp(8), dp(13), dp(8));
+                  header.setBackground(outlined(0xff111a32, 0xff344d83, 16));
+                  LinearLayout brand = new LinearLayout(this);
+                  brand.setOrientation(LinearLayout.VERTICAL);
+                  TextView logo = label("DESOSIRRI IPTV", 19);
+                  logo.setTypeface(null, 1);
+                  logo.setTextColor(0xffb9a0ff);
+                  brand.addView(logo);
+                  TextView tagline = label("PREMIUM IPTV PLAYER", 9);
+                  tagline.setTextColor(0xff8ea4d5);
+                  brand.addView(tagline);
+                  header.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+                  TextView section = label(heading, 14);
+                  section.setTypeface(null, 1);
+                  section.setTextColor(WHITE);
+                  section.setGravity(Gravity.CENTER);
+                  header.addView(section);
+                  TextView searchMark = label("⌕   ★   ⚙", 17);
+                  searchMark.setTextColor(0xff9ecbff);
+                  searchMark.setGravity(Gravity.CENTER);
+                  LinearLayout.LayoutParams toolsLp = new LinearLayout.LayoutParams(-2, dp(42));
+                  toolsLp.leftMargin = dp(12);
+                  header.addView(searchMark, toolsLp);
+                  root.addView(header, match(dp(62)));
+
+                  TextView sub = label(subtitle, 11);
+                  sub.setTextColor(0xff9baed2);
+                  sub.setPadding(dp(7), dp(7), dp(7), dp(7));
+                  root.addView(sub, match(dp(31)));
+
+                  LinearLayout body = new LinearLayout(this);
+                  body.setOrientation(premiumWideLayout ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+                  LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(-1, 0, 1);
+                  bodyLp.topMargin = dp(5);
+                  root.addView(body, bodyLp);
+
+                  categoryArea = premiumPanel(0xff101a31);
+                  contentArea = premiumPanel(0xff0e172b);
+                  previewArea = premiumPanel(0xff10182d);
+                  if (premiumWideLayout) {
+                      LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, -1, 0.22f);
+                      left.setMargins(0, 0, dp(7), 0);
+                      body.addView(categoryArea, left);
+                      LinearLayout.LayoutParams center = new LinearLayout.LayoutParams(0, -1, 0.46f);
+                      center.setMargins(0, 0, dp(7), 0);
+                      body.addView(contentArea, center);
+                      body.addView(previewArea, new LinearLayout.LayoutParams(0, -1, 0.32f));
+                  } else {
+                      categoryArea.setOrientation(LinearLayout.HORIZONTAL);
+                      HorizontalScrollView categoryScroll = new HorizontalScrollView(this);
+                      categoryScroll.setHorizontalScrollBarEnabled(false);
+                      categoryScroll.addView(categoryArea, new HorizontalScrollView.LayoutParams(-2, -1));
+                      body.addView(categoryScroll, new LinearLayout.LayoutParams(-1, dp(84)));
+                      LinearLayout.LayoutParams center = new LinearLayout.LayoutParams(-1, 0, 1);
+                      center.topMargin = dp(6);
+                      body.addView(contentArea, center);
+                      LinearLayout.LayoutParams right = new LinearLayout.LayoutParams(-1, dp(235));
+                      right.topMargin = dp(6);
+                      body.addView(previewArea, right);
+                  }
+              }
+
               void addField(EditText e) {
                   LinearLayout.LayoutParams lp = match(dp(52));
                   lp.topMargin = dp(9);
@@ -4753,55 +4834,9 @@ jobs:
               }
           
               void showCountries() {
-                  releasePlayer();
-                  currentSection = "live";
-                  selectedCountry = "";
-                  showingCountries = true;
-                  searchText = "";
-                  baseScreen();
-          
-                  TextView title = label("LIVE TV · PAÍSES", 24);
-                  title.setTypeface(null, 1);
-                  title.setGravity(Gravity.CENTER);
-                  root.addView(title);
-          
-                  TextView subtitle = label("Selecciona un país para ver sus canales", 12);
-                  subtitle.setGravity(Gravity.CENTER);
-                  subtitle.setTextColor(0xffb9a7ee);
-                  root.addView(subtitle);
-          
-                  searchInput = field("Buscar país...", false);
-                  LinearLayout.LayoutParams searchLp = match(dp(46));
-                  searchLp.topMargin = dp(10);
-                  root.addView(searchInput, searchLp);
-          
-                  count = label("", 13);
-                  root.addView(count, match(dp(32)));
-          
-                  ScrollView scroll = new ScrollView(this);
-                  listArea = new LinearLayout(this);
-                  listArea.setOrientation(LinearLayout.VERTICAL);
-                  scroll.addView(listArea);
-                  root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-          
-                  searchInput.addTextChangedListener(new TextWatcher() {
-                      public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
-                      public void onTextChanged(CharSequence s, int st, int before, int c) {
-                          searchText = s.toString().toLowerCase(Locale.ROOT);
-                          renderCountries();
-                      }
-                      public void afterTextChanged(Editable e) {}
-                  });
-          
-                  Button back = btn("VOLVER AL MENÚ");
-                  LinearLayout.LayoutParams backLp = match(dp(44));
-                  backLp.topMargin = dp(7);
-                  root.addView(back, backLp);
-                  back.setOnClickListener(v -> showHome());
-          
-                  renderCountries();
+                  showCountryChannels("ALL", language.equals("en") ? "All channels" : "Todos los canales", "🌐");
               }
-          
+
               void renderCountries() {
                   if (listArea == null) return;
                   listArea.removeAllViews();
@@ -4884,46 +4919,57 @@ jobs:
                   showingCountries = false;
                   searchText = "";
                   currentCategory = "";
-                  baseScreen();
-          
-                  TextView title = label(flag + "  " + name, 22);
-                  title.setTypeface(null, 1);
-                  title.setGravity(Gravity.CENTER);
-                  root.addView(title);
-          
+                  beginPremiumLayout("LIVE TV", flag + "  " + name + "  ·  Canales en vivo");
+
+                  TextView sideTitle = label("PAÍSES", 13);
+                  sideTitle.setTypeface(null, 1);
+                  sideTitle.setTextColor(0xff9ecbff);
+                  categoryArea.addView(sideTitle, premiumWideLayout ? match(dp(30)) : new LinearLayout.LayoutParams(-2, dp(54)));
+                  String[][] countries = {
+                      {"ALL", "🌐", "Todos"}, {"RD", "🇩🇴", "República Dominicana"},
+                      {"US", "🇺🇸", "Estados Unidos"}, {"MX", "🇲🇽", "México"},
+                      {"ES", "🇪🇸", "España"}, {"PR", "🇵🇷", "Puerto Rico"},
+                      {"CO", "🇨🇴", "Colombia"}, {"VE", "🇻🇪", "Venezuela"},
+                      {"OTHER", "🌎", "Otros"}
+                  };
+                  for (String[] c : countries) {
+                      TextView choice = label(c[1] + "  " + c[2], 11);
+                      choice.setPadding(dp(7), dp(7), dp(5), dp(7));
+                      choice.setTextColor(c[0].equals(key) ? 0xffc7b3ff : 0xffd5def4);
+                      choice.setBackground(shape(c[0].equals(key) ? 0xff29345b : 0xff17233d, 9));
+                      LinearLayout.LayoutParams cp = premiumWideLayout ? match(dp(37)) : new LinearLayout.LayoutParams(dp(145), dp(54));
+                      cp.bottomMargin = dp(5);
+                      categoryArea.addView(choice, cp);
+                      choice.setOnClickListener(v -> showCountryChannels(c[0], c[2], c[1]));
+                  }
+
                   searchInput = field("Buscar canales...", false);
-                  LinearLayout.LayoutParams searchLp = match(dp(46));
-                  searchLp.topMargin = dp(8);
-                  root.addView(searchInput, searchLp);
-          
-                  count = label("", 13);
-                  root.addView(count, match(dp(32)));
-          
+                  contentArea.addView(searchInput, match(dp(44)));
+                  count = label("", 12);
+                  count.setTextColor(0xff9ecbff);
+                  contentArea.addView(count, match(dp(29)));
                   ScrollView scroll = new ScrollView(this);
                   listArea = new LinearLayout(this);
                   listArea.setOrientation(LinearLayout.VERTICAL);
                   scroll.addView(listArea);
-                  root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-          
+                  contentArea.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
                   playerView = new PlayerView(this);
-                  playerView.setLayoutParams(match(dp(205)));
                   playerView.setUseController(true);
                   playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
-                  root.addView(playerView);
-                  root.addView(createPlaybackOptions(), match(dp(42)));
-          
+                  previewArea.addView(playerView, new LinearLayout.LayoutParams(-1, 0, 1));
+                  TextView now = label("VISTA PREVIA · " + (currentName.isEmpty() ? "Selecciona un canal" : currentName), 12);
+                  now.setTextColor(0xffa9c5ff);
+                  previewArea.addView(now, match(dp(34)));
+                  previewArea.addView(createPlaybackOptions(), match(dp(42)));
                   Button fullscreen = btn("⛶ PANTALLA COMPLETA");
-                  LinearLayout.LayoutParams fullLp = match(dp(44));
-                  fullLp.topMargin = dp(6);
-                  root.addView(fullscreen, fullLp);
+                  previewArea.addView(fullscreen, match(dp(42)));
                   fullscreen.setOnClickListener(v -> toggleFullscreen());
-          
-                  Button back = btn("VOLVER A PAÍSES");
-                  LinearLayout.LayoutParams backLp = match(dp(44));
-                  backLp.topMargin = dp(7);
-                  root.addView(back, backLp);
-                  back.setOnClickListener(v -> showCountries());
-          
+                  Button back = btn("VOLVER AL MENÚ");
+                  LinearLayout.LayoutParams backLp = match(dp(42)); backLp.topMargin = dp(5);
+                  previewArea.addView(back, backLp);
+                  back.setOnClickListener(v -> showHome());
+
                   searchInput.addTextChangedListener(new TextWatcher() {
                       public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
                       public void onTextChanged(CharSequence s, int st, int before, int c) {
@@ -4932,10 +4978,10 @@ jobs:
                       }
                       public void afterTextChanged(Editable e) {}
                   });
-          
                   renderItems();
               }
-          
+
+
               String normalized(String value) {
                   String n = Normalizer.normalize(value == null ? "" : value,
                       Normalizer.Form.NFD);
@@ -5005,104 +5051,82 @@ jobs:
               }
               void showSection() {
                   releasePlayer();
-                  baseScreen();
-          
                   String heading = currentSection.equals("live") ? "LIVE TV"
-                      : currentSection.equals("vod") ? tr("Películas").toUpperCase(Locale.ROOT)
-                      : tr("Series").toUpperCase(Locale.ROOT);
-          
-                  TextView title = label(heading,24);
-                  title.setTypeface(null,1);
-                  title.setGravity(Gravity.CENTER);
-                  root.addView(title);
-          
-                  Spinner spinner = new Spinner(this);
-                  ArrayList<String> names = new ArrayList<>();
-                  names.add(tr("Todas las categorías"));
-          
-                  for (JSONObject c : categories)
-                      names.add(c.optString("category_name", tr("Categoría")));
-          
-                  ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                      this, android.R.layout.simple_spinner_dropdown_item, names);
-          
-                  spinner.setAdapter(adapter);
-                  root.addView(spinner,match(dp(46)));
-          
-                  spinner.setOnItemSelectedListener(
-                      new android.widget.AdapterView.OnItemSelectedListener() {
-                          public void onNothingSelected(
-                              android.widget.AdapterView<?> p) {}
-          
-                          public void onItemSelected(
-                              android.widget.AdapterView<?> p,
-                              View v, int position, long id) {
-                              currentCategory = position == 0 ? ""
-                                  : categories.get(position-1).optString("category_id");
-                              renderItems();
-                          }
-                      });
-          
-                  searchInput = field("Buscar canales, películas o series...", false);
-                  LinearLayout.LayoutParams sp = match(dp(46));
-                  sp.topMargin = dp(7);
-                  root.addView(searchInput,sp);
-          
-                  searchInput.addTextChangedListener(new TextWatcher() {
-                      public void beforeTextChanged(CharSequence s,int st,int c,int a) {}
-                      public void onTextChanged(CharSequence s,int st,int before,int count) {
-                          searchText = s.toString().toLowerCase(Locale.ROOT).trim();
-                          renderItems();
-                      }
-                      public void afterTextChanged(Editable e) {}
-                  });
+                      : currentSection.equals("vod") ? "PELÍCULAS" : "SERIES";
+                  beginPremiumLayout(heading, "Explora tu entretenimiento · DESOSIRRI PREMIUM");
 
+                  TextView sideTitle = label("CATEGORÍAS", 13);
+                  sideTitle.setTypeface(null, 1);
+                  sideTitle.setTextColor(0xff9ecbff);
+                  categoryArea.addView(sideTitle, premiumWideLayout ? match(dp(30)) : new LinearLayout.LayoutParams(-2, dp(54)));
+                  TextView all = label("✦  Todas", 12);
+                  all.setPadding(dp(7), dp(8), dp(5), dp(8));
+                  all.setTextColor(0xffc7b3ff);
+                  all.setBackground(shape(0xff29345b, 9));
+                  categoryArea.addView(all, premiumWideLayout ? match(dp(38)) : new LinearLayout.LayoutParams(dp(105), dp(54)));
+                  all.setOnClickListener(v -> { currentCategory = ""; renderItems(); });
+                  for (JSONObject c : categories) {
+                      String catId = c.optString("category_id", "");
+                      String catName = c.optString("category_name", "Categoría");
+                      TextView choice = label("▸  " + catName, 11);
+                      choice.setTextColor(0xffd5def4);
+                      choice.setPadding(dp(7), dp(7), dp(5), dp(7));
+                      LinearLayout.LayoutParams cp = premiumWideLayout ? match(dp(38)) : new LinearLayout.LayoutParams(dp(145), dp(54)); cp.bottomMargin = dp(4);
+                      categoryArea.addView(choice, cp);
+                      choice.setOnClickListener(v -> { currentCategory = catId; renderItems(); });
+                  }
+
+                  searchInput = field("Buscar películas o series...", false);
+                  contentArea.addView(searchInput, match(dp(44)));
                   Spinner sortSpinner = new Spinner(this);
                   String[] sortLabels = language.equals("en")
-                      ? new String[]{"Recommended order", "Name A-Z", "Name Z-A", "Highest rating"}
-                      : new String[]{"Orden recomendado", "Nombre A-Z", "Nombre Z-A", "Mejor puntuación"};
+                      ? new String[]{"Recommended", "Name A-Z", "Name Z-A", "Highest rating"}
+                      : new String[]{"Recomendado", "Nombre A-Z", "Nombre Z-A", "Mejor puntuación"};
                   ArrayAdapter<String> sortAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, sortLabels);
                   sortSpinner.setAdapter(sortAdapter);
-                  LinearLayout.LayoutParams sortLp = match(dp(40)); sortLp.topMargin = dp(4);
-                  root.addView(sortSpinner, sortLp);
+                  LinearLayout.LayoutParams sortLp = match(dp(39)); sortLp.topMargin = dp(4);
+                  contentArea.addView(sortSpinner, sortLp);
                   sortSpinner.setSelection(sortMode);
                   sortSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
                       public void onNothingSelected(android.widget.AdapterView<?> p) {}
                       public void onItemSelected(android.widget.AdapterView<?> p, View v, int position, long id) { sortMode = position; renderItems(); }
                   });
-          
-                  count = label("",13);
-                  LinearLayout.LayoutParams cp = match(dp(34));
-                  root.addView(count,cp);
-          
+                  count = label("", 12);
+                  count.setTextColor(0xff9ecbff);
+                  contentArea.addView(count, match(dp(28)));
                   ScrollView scroll = new ScrollView(this);
                   listArea = new LinearLayout(this);
                   listArea.setOrientation(LinearLayout.VERTICAL);
                   scroll.addView(listArea);
-                  root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-          
+                  contentArea.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
                   playerView = new PlayerView(this);
-                  playerView.setLayoutParams(match(dp(205)));
                   playerView.setUseController(true);
                   playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
-                  root.addView(playerView);
-                  root.addView(createPlaybackOptions(), match(dp(42)));
-          
+                  previewArea.addView(playerView, new LinearLayout.LayoutParams(-1, 0, 1));
+                  TextView previewTitle = label("REPRODUCTOR · " + heading, 12);
+                  previewTitle.setTextColor(0xffa9c5ff);
+                  previewArea.addView(previewTitle, match(dp(34)));
+                  previewArea.addView(createPlaybackOptions(), match(dp(42)));
                   Button fullscreen = btn("⛶ PANTALLA COMPLETA");
-                  LinearLayout.LayoutParams fullLp = match(dp(44));
-                  fullLp.topMargin = dp(6);
-                  root.addView(fullscreen, fullLp);
+                  previewArea.addView(fullscreen, match(dp(42)));
                   fullscreen.setOnClickListener(v -> toggleFullscreen());
-          
                   Button back = btn("VOLVER AL MENÚ");
-                  LinearLayout.LayoutParams backLp = match(dp(44));
-                  backLp.topMargin = dp(7);
-                  root.addView(back,backLp);
+                  LinearLayout.LayoutParams backLp = match(dp(42)); backLp.topMargin = dp(5);
+                  previewArea.addView(back, backLp);
                   back.setOnClickListener(v -> showHome());
-          
+
+                  searchInput.addTextChangedListener(new TextWatcher() {
+                      public void beforeTextChanged(CharSequence s,int st,int c,int a) {}
+                      public void onTextChanged(CharSequence s,int st,int before,int amount) {
+                          searchText = s.toString().toLowerCase(Locale.ROOT).trim();
+                          renderItems();
+                      }
+                      public void afterTextChanged(Editable e) {}
+                  });
                   renderItems();
               }
-          
+
               JSONArray savedFavorites() {
                   try { return new JSONArray(getPreferences(0).getString(profileKey("saved_favorites"), "[]")); }
                   catch (Exception e) { return new JSONArray(); }
@@ -5597,7 +5621,7 @@ jobs:
                           connection.setConnectTimeout(20000);
                           connection.setReadTimeout(25000);
                           connection.setUseCaches(false);
-                          connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 DESOSIRRI IPTV/8.1");
+                          connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 DESOSIRRI IPTV/8.2");
                           // Do not request AVIF: older Android decoders cannot display it.
                           connection.setRequestProperty("Accept", "image/jpeg,image/png,image/webp,image/gif,image/*;q=0.9,*/*;q=0.8");
                           connection.setRequestProperty("Accept-Encoding", "identity");
@@ -7195,5 +7219,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-8.1
+          name: DESOSIRRI-IPTV-APK-8.2
           path: app/build/outputs/apk/debug/app-debug.apk
