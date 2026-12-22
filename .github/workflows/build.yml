@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 6.0 - REDISEÑO PROFESIONAL
+name: Build DESOSIRRI IPTV 6.1 - PREMIUM EDITION
 
 on:
   workflow_dispatch:
@@ -3109,8 +3109,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 22
-                  versionName '6.0'
+                  versionCode 23
+                  versionName '6.1'
               }
           }
 
@@ -4010,6 +4010,20 @@ jobs:
                   remaining.setTextColor(0xffaebbd0);
                   accountCard.addView(remaining, match(dp(15)));
 
+                  // Resumen visual de la biblioteca disponible en la cuenta.
+                  LinearLayout libraryStats = new LinearLayout(this);
+                  libraryStats.setOrientation(LinearLayout.HORIZONTAL);
+                  libraryStats.setGravity(Gravity.CENTER);
+                  LinearLayout.LayoutParams statsLp = match(dp(68));
+                  statsLp.bottomMargin = dp(11);
+                  content.addView(libraryStats, statsLp);
+                  addHomeStat(libraryStats, String.valueOf(liveStreams.size()),
+                      language.equals("en") ? "LIVE CHANNELS" : "CANALES EN VIVO", 0xff35c8ff);
+                  addHomeStat(libraryStats, String.valueOf(vodStreams.size()),
+                      language.equals("en") ? "MOVIES" : "PELÍCULAS", 0xffa78bfa);
+                  addHomeStat(libraryStats, String.valueOf(seriesStreams.size()),
+                      language.equals("en") ? "SERIES" : "SERIES", 0xffff7395);
+
                   // Banner de bienvenida más equilibrado, sin textos gigantes.
                   FrameLayout hero = new FrameLayout(this);
                   hero.setBackground(outlined(0xff08152a, 0xff1478dc, 18));
@@ -4063,7 +4077,7 @@ jobs:
                   playLp.rightMargin = dp(13);
                   hero.addView(play, playLp);
                   play.setOnClickListener(v -> openSection("live"));
-                  LinearLayout.LayoutParams heroLp = match(dp(168));
+                  LinearLayout.LayoutParams heroLp = match(dp(178));
                   heroLp.bottomMargin = dp(15);
                   content.addView(hero, heroLp);
 
@@ -4093,12 +4107,12 @@ jobs:
                   content.addView(logout, logoutLp);
                   logout.setOnClickListener(v -> showLogin());
 
-                  // Navegación inferior optimizada para pantallas de celular.
+                  // Navegación inferior Premium optimizada para pantallas de celular.
                   LinearLayout nav = new LinearLayout(this);
                   nav.setOrientation(LinearLayout.HORIZONTAL);
                   nav.setGravity(Gravity.CENTER);
                   nav.setPadding(dp(3), dp(5), dp(3), dp(3));
-                  nav.setBackground(outlined(0xff0c1427, 0xff1d3154, 15));
+                  nav.setBackground(outlined(0xff0b1426, 0xff29456f, 17));
                   root.addView(nav, match(dp(59)));
                   addHomeNavItem(nav, "⌂", language.equals("en") ? "Home" : "Inicio", true, () -> showHome());
                   addHomeNavItem(nav, "▣", language.equals("en") ? "Live" : "TV", false, () -> openSection("live"));
@@ -4107,14 +4121,39 @@ jobs:
                   addHomeNavItem(nav, "•••", language.equals("en") ? "More" : "Más", false, () -> showMoreMenu(nav));
               }
 
+              void addHomeStat(LinearLayout parent, String value, String caption, int accent) {
+                  LinearLayout card = new LinearLayout(this);
+                  card.setOrientation(LinearLayout.VERTICAL);
+                  card.setGravity(Gravity.CENTER);
+                  card.setPadding(dp(3), dp(5), dp(3), dp(5));
+                  card.setBackground(outlined(0xff101a2d, 0xff263b5e, 12));
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+                  lp.leftMargin = dp(3);
+                  lp.rightMargin = dp(3);
+                  parent.addView(card, lp);
+
+                  TextView number = label(value, 18);
+                  number.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+                  number.setTextColor(accent);
+                  number.setGravity(Gravity.CENTER);
+                  card.addView(number, match(dp(25)));
+
+                  TextView name = label(caption, 8);
+                  name.setTextColor(0xffb9c7dc);
+                  name.setGravity(Gravity.CENTER);
+                  name.setMaxLines(1);
+                  name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                  card.addView(name, match(dp(16)));
+              }
+
               void addHomeQuickCard(LinearLayout parent, String icon, String title,
                                     String subtitle, int accent, Runnable action) {
                   LinearLayout card = new LinearLayout(this);
                   card.setOrientation(LinearLayout.HORIZONTAL);
                   card.setGravity(Gravity.CENTER_VERTICAL);
                   card.setPadding(dp(12), dp(8), dp(12), dp(8));
-                  card.setBackground(outlined(0xff101a2e, accent, 14));
-                  card.setElevation(dp(2));
+                  card.setBackground(outlined(0xff111d34, accent, 16));
+                  card.setElevation(dp(3));
 
                   TextView symbol = label(icon, 24);
                   symbol.setGravity(Gravity.CENTER);
@@ -4140,7 +4179,7 @@ jobs:
                   arrow.setTextColor(0xffdceaff);
                   card.addView(arrow, new LinearLayout.LayoutParams(dp(24), dp(40)));
 
-                  LinearLayout.LayoutParams lp = match(dp(64));
+                  LinearLayout.LayoutParams lp = match(dp(68));
                   lp.bottomMargin = dp(7);
                   parent.addView(card, lp);
                   card.setOnClickListener(v -> action.run());
@@ -4152,7 +4191,7 @@ jobs:
                   item.setOrientation(LinearLayout.VERTICAL);
                   item.setGravity(Gravity.CENTER);
                   item.setPadding(dp(2), dp(2), dp(2), dp(2));
-                  if (active) item.setBackground(shape(0xff173b70, 11));
+                  if (active) item.setBackground(outlined(0xff17457d, 0xff287bc1, 12));
 
                   TextView symbol = label(icon, 18);
                   symbol.setGravity(Gravity.CENTER);
@@ -5073,11 +5112,17 @@ jobs:
                   LinearLayout row = new LinearLayout(this);
                   row.setGravity(Gravity.CENTER_VERTICAL);
                   row.setPadding(dp(12),dp(8),dp(12),dp(8));
-                  row.setBackground(shape(PANEL,12));
+                  row.setBackground(outlined(0xff111d32, 0xff243b60, 14));
 
-                  TextView icon = label("▶",19);
-                  icon.setTextColor(0xffa889ff);
-                  row.addView(icon,new LinearLayout.LayoutParams(dp(35),-1));
+                  ImageView logo = new ImageView(this);
+                  logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                  logo.setBackground(shape(0xff1b2b45, 10));
+                  logo.setImageResource(android.R.drawable.ic_media_play);
+                  LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(42), dp(42));
+                  logoLp.rightMargin = dp(11);
+                  row.addView(logo, logoLp);
+                  String logoUrl = item.optString("stream_icon", "");
+                  if (!logoUrl.isEmpty() && !logoUrl.equals("null")) loadPoster(logo, logoUrl);
 
                   TextView title = label(name,14);
                   title.setMaxLines(2);
@@ -5101,8 +5146,8 @@ jobs:
                   row.addView(star, starLp);
                   star.setOnClickListener(v -> toggleFavorite(favKey, name, streamUrl, star));
 
-                  LinearLayout.LayoutParams lp = match(dp(57));
-                  lp.bottomMargin = dp(6);
+                  LinearLayout.LayoutParams lp = match(dp(66));
+                  lp.bottomMargin = dp(7);
                   listArea.addView(row,lp);
 
                   row.setOnClickListener(v -> playItem(item));
@@ -5142,14 +5187,15 @@ jobs:
                   LinearLayout card = new LinearLayout(this);
                   card.setOrientation(LinearLayout.VERTICAL);
                   card.setPadding(dp(6),dp(6),dp(6),dp(8));
-                  card.setBackground(outlined(PANEL,0xff33264d,12));
+                  card.setBackground(outlined(0xff111a2c,0xff30466b,14));
+                  card.setElevation(dp(2));
 
                   ImageView poster = new ImageView(this);
                   poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
                   poster.setBackground(shape(0xff302541,8));
 
                   LinearLayout.LayoutParams imageLp =
-                      new LinearLayout.LayoutParams(-1,dp(185));
+                      new LinearLayout.LayoutParams(-1,dp(194));
                   card.addView(poster,imageLp);
 
                   String url = posterUrl(item);
@@ -5167,7 +5213,7 @@ jobs:
 
                   TextView action = label(
                       currentSection.equals("series") ? "VER EPISODIOS" : "REPRODUCIR",10);
-                  action.setTextColor(0xffb9a7ee);
+                  action.setTextColor(0xff55cfff);
                   card.addView(action);
 
                   card.setOnClickListener(v -> {
