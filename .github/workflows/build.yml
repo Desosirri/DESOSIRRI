@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 4.9 - BUFFERING MEJORADO
+name: Build DESOSIRRI IPTV 6.0 - REDISEÑO PROFESIONAL
 
 on:
   workflow_dispatch:
@@ -3109,8 +3109,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 21
-                  versionName '5.0'
+                  versionCode 22
+                  versionName '6.0'
               }
           }
 
@@ -3561,7 +3561,7 @@ jobs:
                   nameLp.topMargin = dp(5);
                   brand.addView(brandName, nameLp);
 
-                  TextView brandSub = label("PREMIUM IPTV PLAYER  •  VERSION 3.9", 11);
+                  TextView brandSub = label("PREMIUM IPTV PLAYER  •  VERSION 6.0", 11);
                   brandSub.setTextColor(0xff8fc7ff);
                   brandSub.setGravity(Gravity.CENTER);
                   brand.addView(brandSub, match(dp(25)));
@@ -3926,125 +3926,95 @@ jobs:
 
               void showHome() {
                   releasePlayer();
+                  isFullscreen = false;
 
                   root = new LinearLayout(this);
-                  root.setOrientation(LinearLayout.HORIZONTAL);
-                  root.setBackgroundColor(0xff030713);
+                  root.setOrientation(LinearLayout.VERTICAL);
+                  root.setPadding(dp(12), dp(10), dp(12), dp(8));
+                  root.setBackgroundColor(0xff070b18);
                   setContentView(root);
 
-                  LinearLayout sidebar = new LinearLayout(this);
-                  sidebar.setOrientation(LinearLayout.VERTICAL);
-                  sidebar.setPadding(dp(5), dp(12), dp(5), dp(10));
-                  GradientDrawable sideBg = new GradientDrawable(
-                      GradientDrawable.Orientation.TOP_BOTTOM,
-                      new int[]{0xff020b20, 0xff050b1b, 0xff100719});
-                  sideBg.setCornerRadius(dp(18));
-                  sideBg.setStroke(dp(1), 0xff075cff);
-                  sidebar.setBackground(sideBg);
-                  root.addView(sidebar, new LinearLayout.LayoutParams(dp(84), -1));
-
-                  TextView miniLogo = label("▶", 29);
-                  miniLogo.setGravity(Gravity.CENTER);
-                  miniLogo.setTextColor(0xffff183f);
-                  miniLogo.setShadowLayer(dp(9), 0, 0, 0xff087dff);
-                  sidebar.addView(miniLogo, match(dp(40)));
-                  TextView sideBrand = label("DESOSIRRI", 10);
-                  sideBrand.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
-                  sideBrand.setGravity(Gravity.CENTER);
-                  sideBrand.setTextColor(WHITE);
-                  sideBrand.setShadowLayer(dp(3), dp(1), dp(2), 0xff087dff);
-                  sidebar.addView(sideBrand, match(dp(20)));
-                  TextView sideIptv = label("IPTV", 10);
-                  sideIptv.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
-                  sideIptv.setGravity(Gravity.CENTER);
-                  sideIptv.setTextColor(0xffff2448);
-                  sidebar.addView(sideIptv, match(dp(18)));
-
-                  View sideLine = new View(this);
-                  sideLine.setBackgroundColor(0xff087bff);
-                  LinearLayout.LayoutParams slp = match(dp(1));
-                  slp.setMargins(dp(7), dp(8), dp(7), dp(9));
-                  sidebar.addView(sideLine, slp);
-
-                  ScrollView sideScroll = new ScrollView(this);
-                  sideScroll.setFillViewport(false);
-                  LinearLayout sideItems = new LinearLayout(this);
-                  sideItems.setOrientation(LinearLayout.VERTICAL);
-                  sideScroll.addView(sideItems);
-                  sidebar.addView(sideScroll, new LinearLayout.LayoutParams(-1, 0, 1));
-
-                  addSideItem(sideItems, "⌂", "Inicio", true, () -> showHome());
-                  addSideItem(sideItems, "▣", "Live TV", false, () -> openSection("live"));
-                  addSideItem(sideItems, "◉", "Películas", false, () -> openSection("vod"));
-                  addSideItem(sideItems, "▤", "Series", false, () -> openSection("series"));
-                  addSideItem(sideItems, "★", "Favoritos", false, () -> showFavorites());
-                  addSideItem(sideItems, "▦", "Guía TV", false, () -> showGuide());
-                  addSideItem(sideItems, "◴", "Catch Up", false, () -> showCatchUp());
-                  addSideItem(sideItems, "⚙", "Ajustes", false, () -> showSettings());
-                  addSideItem(sideItems, "☷", "Playlists", false, () -> showPlaylists());
-                  addSideItem(sideItems, "▤", "M3U", false, () -> showM3U());
-
-                  LinearLayout main = new LinearLayout(this);
-                  main.setOrientation(LinearLayout.VERTICAL);
-                  main.setPadding(dp(10), dp(9), dp(10), dp(7));
-                  root.addView(main, new LinearLayout.LayoutParams(0, -1, 1));
-
+                  // Encabezado compacto y consistente.
                   LinearLayout header = new LinearLayout(this);
                   header.setGravity(Gravity.CENTER_VERTICAL);
                   header.setOrientation(LinearLayout.HORIZONTAL);
-                  TextView brand = metalText("DESOSIRRI", 21, false);
-                  header.addView(brand, new LinearLayout.LayoutParams(0, dp(32), 1));
+                  header.setPadding(dp(3), 0, dp(3), 0);
+                  root.addView(header, match(dp(48)));
 
-                  Button lang = btn("◎ " + (language.equals("en") ? "EN" : "ES") + " ▾");
+                  TextView brand = metalText("DESOSIRRI", 22, false);
+                  header.addView(brand, new LinearLayout.LayoutParams(0, -1, 1));
+
+                  TextView brandTag = label("IPTV  •  PREMIUM", 9);
+                  brandTag.setTextColor(0xff28c8ff);
+                  brandTag.setTypeface(null, Typeface.BOLD);
+                  header.addView(brandTag, new LinearLayout.LayoutParams(-2, -1));
+
+                  Button lang = btn(language.equals("en") ? "EN" : "ES");
                   lang.setTextSize(10);
-                  lang.setPadding(dp(7), 0, dp(7), 0);
-                  lang.setBackground(outlined(0xff07152d, 0xff087bff, 18));
-                  header.addView(lang, new LinearLayout.LayoutParams(-2, dp(32)));
+                  lang.setMinWidth(0);
+                  lang.setPadding(dp(10), 0, dp(10), 0);
+                  lang.setBackground(outlined(0xff101a31, 0xff2858a8, 16));
+                  LinearLayout.LayoutParams langLp = new LinearLayout.LayoutParams(-2, dp(34));
+                  langLp.leftMargin = dp(7);
+                  header.addView(lang, langLp);
                   lang.setOnClickListener(v -> chooseLanguage());
 
-                  TextView settings = label("⚙", 22);
+                  TextView settings = label("⚙", 21);
                   settings.setGravity(Gravity.CENTER);
-                  settings.setTextColor(0xfff0f5ff);
-                  LinearLayout.LayoutParams setLp = new LinearLayout.LayoutParams(dp(34), dp(34));
-                  setLp.leftMargin = dp(5);
-                  header.addView(settings, setLp);
+                  settings.setBackground(shape(0xff101a31, 14));
+                  LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(dp(38), dp(34));
+                  settingsLp.leftMargin = dp(6);
+                  header.addView(settings, settingsLp);
                   settings.setOnClickListener(v -> showSettings());
-                  main.addView(header);
 
-                  TextView subtitle = label("PREMIUM IPTV PLAYER", 9);
-                  subtitle.setTypeface(Typeface.create("sans-serif", Typeface.BOLD_ITALIC));
-                  subtitle.setTextColor(0xff27d9ff);
-                  subtitle.setGravity(Gravity.CENTER_VERTICAL);
-                  main.addView(subtitle, match(dp(19)));
+                  // El contenido principal se desplaza para adaptarse a teléfonos pequeños.
+                  ScrollView scroll = new ScrollView(this);
+                  scroll.setFillViewport(false);
+                  scroll.setClipToPadding(false);
+                  LinearLayout content = new LinearLayout(this);
+                  content.setOrientation(LinearLayout.VERTICAL);
+                  content.setPadding(dp(1), dp(7), dp(1), dp(10));
+                  scroll.addView(content);
+                  root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
+                  TextView greeting = label(language.equals("en") ? "WELCOME BACK" : "BIENVENIDO DE NUEVO", 11);
+                  greeting.setTypeface(null, Typeface.BOLD);
+                  greeting.setTextColor(0xff8da6ca);
+                  content.addView(greeting, match(dp(23)));
+
+                  TextView heading = label(language.equals("en") ? "What would you like to watch?" : "¿Qué te gustaría ver hoy?", 20);
+                  heading.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+                  heading.setTextColor(WHITE);
+                  content.addView(heading, match(dp(34)));
+
+                  // Tarjeta de cuenta con información de vencimiento.
                   LinearLayout accountCard = new LinearLayout(this);
                   accountCard.setOrientation(LinearLayout.VERTICAL);
-                  accountCard.setPadding(dp(12), dp(7), dp(12), dp(7));
-                  accountCard.setBackground(outlined(0xff07152d, 0xff087bff, 12));
-                  LinearLayout.LayoutParams accountCardLp = match(dp(76));
-                  accountCardLp.topMargin = dp(7);
-                  accountCardLp.bottomMargin = dp(7);
-                  main.addView(accountCard, accountCardLp);
+                  accountCard.setPadding(dp(13), dp(9), dp(13), dp(9));
+                  accountCard.setBackground(outlined(0xff0d1930, 0xff1765b9, 14));
+                  LinearLayout.LayoutParams accountLp = match(dp(72));
+                  accountLp.topMargin = dp(7);
+                  accountLp.bottomMargin = dp(10);
+                  content.addView(accountCard, accountLp);
 
-                  TextView accountTitle = label(language.equals("en") ? "ACCOUNT EXPIRATION" : "VENCIMIENTO DE TU SERVICIO", 10);
-                  accountTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-                  accountTitle.setTextColor(0xff27d9ff);
+                  TextView accountTitle = label(language.equals("en") ? "YOUR SUBSCRIPTION" : "TU SUSCRIPCIÓN", 10);
+                  accountTitle.setTypeface(null, Typeface.BOLD);
+                  accountTitle.setTextColor(0xff36cfff);
                   accountCard.addView(accountTitle, match(dp(17)));
 
-                  TextView expiryLine = label((language.equals("en") ? "Expiration date: " : "Fecha de vencimiento: ") + accountExpiryText, 13);
-                  expiryLine.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-                  expiryLine.setTextColor(WHITE);
-                  accountCard.addView(expiryLine, match(dp(19)));
+                  TextView expiry = label((language.equals("en") ? "Expires: " : "Vence: ") + accountExpiryText, 13);
+                  expiry.setTypeface(null, Typeface.BOLD);
+                  accountCard.addView(expiry, match(dp(20)));
 
-                  TextView daysLine = label(accountDaysText, 11);
-                  daysLine.setTextColor(0xffaab8ce);
-                  accountCard.addView(daysLine, match(dp(16)));
+                  TextView remaining = label(accountDaysText, 10);
+                  remaining.setTextColor(0xffaebbd0);
+                  accountCard.addView(remaining, match(dp(15)));
 
+                  // Banner de bienvenida más equilibrado, sin textos gigantes.
                   FrameLayout hero = new FrameLayout(this);
-                  GradientDrawable heroBorder = outlined(0xff030b20, 0xff087dff, 18);
-                  hero.setBackground(heroBorder);
+                  hero.setBackground(outlined(0xff08152a, 0xff1478dc, 18));
                   hero.setClipToOutline(true);
-                  hero.setElevation(dp(5));
+                  hero.setElevation(dp(3));
 
                   ImageView earth = new ImageView(this);
                   try {
@@ -4054,63 +4024,170 @@ jobs:
                   earth.setScaleType(ImageView.ScaleType.CENTER_CROP);
                   hero.addView(earth, new FrameLayout.LayoutParams(-1, -1));
 
-                  View heroShade = new View(this);
-                  heroShade.setBackground(new GradientDrawable(
+                  View shade = new View(this);
+                  shade.setBackground(new GradientDrawable(
                       GradientDrawable.Orientation.LEFT_RIGHT,
-                      new int[]{0xe9000618, 0x9b02091d, 0x35020a20}));
-                  hero.addView(heroShade, new FrameLayout.LayoutParams(-1, -1));
+                      new int[]{0xee050b1b, 0xb9050b1b, 0x30050b1b}));
+                  hero.addView(shade, new FrameLayout.LayoutParams(-1, -1));
 
-                  LinearLayout heroText = new LinearLayout(this);
-                  heroText.setOrientation(LinearLayout.VERTICAL);
-                  heroText.setGravity(Gravity.CENTER_VERTICAL);
-                  heroText.setPadding(dp(13), dp(12), dp(8), dp(12));
+                  LinearLayout heroWords = new LinearLayout(this);
+                  heroWords.setOrientation(LinearLayout.VERTICAL);
+                  heroWords.setGravity(Gravity.CENTER_VERTICAL);
+                  heroWords.setPadding(dp(16), dp(10), dp(70), dp(10));
 
-                  TextView welcome = label("Bienvenido a", 44);
-                  welcome.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
-                  welcome.setTextColor(0xfff7faff);
-                  welcome.setShadowLayer(dp(4), dp(2), dp(3), 0xff075cff);
-                  heroText.addView(welcome, match(dp(76)));
+                  TextView heroEyebrow = label("DESOSIRRI IPTV", 11);
+                  heroEyebrow.setTypeface(null, Typeface.BOLD);
+                  heroEyebrow.setTextColor(0xff52d7ff);
+                  heroWords.addView(heroEyebrow, match(dp(22)));
 
-                  TextView heroTitle = metalText("DESOSIRRI", 60, false);
-                  heroTitle.setTextScaleX(0.78f);
-                  heroText.addView(heroTitle, match(dp(86)));
+                  TextView heroTitle = label(language.equals("en") ? "Entertainment\nstarts here." : "Tu entretenimiento\ncomienza aquí.", 23);
+                  heroTitle.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+                  heroTitle.setTextColor(WHITE);
+                  heroTitle.setShadowLayer(dp(3), dp(1), dp(2), 0xff061c58);
+                  heroWords.addView(heroTitle, match(dp(64)));
 
-                  TextView iptv = metalText("IPTV", 78, true);
-                  heroText.addView(iptv, match(dp(98)));
+                  TextView heroSub = label(language.equals("en") ? "Live TV · Movies · Series" : "TV en vivo · Películas · Series", 11);
+                  heroSub.setTextColor(0xffd7e6ff);
+                  heroWords.addView(heroSub, match(dp(22)));
+                  hero.addView(heroWords, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER_VERTICAL));
 
-                  TextView welcomeSub = label("Tu entretenimiento,\na tu manera.", 17);
-                  welcomeSub.setTypeface(Typeface.create("sans-serif", Typeface.BOLD_ITALIC));
-                  welcomeSub.setTextColor(0xfff4f7ff);
-                  welcomeSub.setShadowLayer(dp(3), dp(1), dp(2), 0xff075cff);
-                  heroText.addView(welcomeSub, match(dp(54)));
-
-                  FrameLayout.LayoutParams htp = new FrameLayout.LayoutParams(
-                      -1, -1, Gravity.CENTER_VERTICAL);
-                  hero.addView(heroText, htp);
-
-                  TextView play = label("▶", 26);
+                  TextView play = label("▶", 22);
                   play.setGravity(Gravity.CENTER);
                   play.setTextColor(WHITE);
                   GradientDrawable playBg = new GradientDrawable();
                   playBg.setShape(GradientDrawable.OVAL);
-                  playBg.setColor(0xee030b20);
-                  playBg.setStroke(dp(2), 0xff12aaff);
+                  playBg.setColor(0xff1268c9);
+                  playBg.setStroke(dp(2), 0xff65d8ff);
                   play.setBackground(playBg);
-                  play.setElevation(dp(8));
-                  FrameLayout.LayoutParams playLp = new FrameLayout.LayoutParams(dp(54), dp(54),
-                      Gravity.RIGHT | Gravity.BOTTOM);
-                  playLp.setMargins(0, 0, dp(12), dp(14));
+                  FrameLayout.LayoutParams playLp = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+                  playLp.rightMargin = dp(13);
                   hero.addView(play, playLp);
                   play.setOnClickListener(v -> openSection("live"));
+                  LinearLayout.LayoutParams heroLp = match(dp(168));
+                  heroLp.bottomMargin = dp(15);
+                  content.addView(hero, heroLp);
 
-                  main.addView(hero, new LinearLayout.LayoutParams(-1, 0, 1));
+                  TextView sectionTitle = label(language.equals("en") ? "EXPLORE" : "EXPLORAR", 12);
+                  sectionTitle.setTypeface(null, Typeface.BOLD);
+                  sectionTitle.setTextColor(0xffa9bad5);
+                  content.addView(sectionTitle, match(dp(25)));
+
+                  addHomeQuickCard(content, "▣", language.equals("en") ? "Live TV" : "TV en vivo",
+                      language.equals("en") ? "Watch your live channels" : "Disfruta tus canales en directo",
+                      0xff1678df, () -> openSection("live"));
+                  addHomeQuickCard(content, "◉", language.equals("en") ? "Movies" : "Películas",
+                      language.equals("en") ? "Explore movies and VOD" : "Explora películas y contenido VOD",
+                      0xff8b55e8, () -> openSection("vod"));
+                  addHomeQuickCard(content, "▤", language.equals("en") ? "Series" : "Series",
+                      language.equals("en") ? "Continue with your favorite series" : "Encuentra tus series favoritas",
+                      0xffd43d65, () -> openSection("series"));
+                  addHomeQuickCard(content, "★", language.equals("en") ? "Favorites" : "Favoritos",
+                      language.equals("en") ? "Your saved channels and titles" : "Tus canales y títulos guardados",
+                      0xffd69b28, () -> showFavorites());
 
                   TextView logout = label("⇥  " + tr("Cerrar sesión"), 11);
                   logout.setGravity(Gravity.CENTER);
-                  logout.setTextColor(0xffd5e2ff);
-                  logout.setShadowLayer(dp(2), 0, 0, 0xff087dff);
-                  main.addView(logout, match(dp(30)));
+                  logout.setTextColor(0xff9fb2d1);
+                  LinearLayout.LayoutParams logoutLp = match(dp(35));
+                  logoutLp.topMargin = dp(4);
+                  content.addView(logout, logoutLp);
                   logout.setOnClickListener(v -> showLogin());
+
+                  // Navegación inferior optimizada para pantallas de celular.
+                  LinearLayout nav = new LinearLayout(this);
+                  nav.setOrientation(LinearLayout.HORIZONTAL);
+                  nav.setGravity(Gravity.CENTER);
+                  nav.setPadding(dp(3), dp(5), dp(3), dp(3));
+                  nav.setBackground(outlined(0xff0c1427, 0xff1d3154, 15));
+                  root.addView(nav, match(dp(59)));
+                  addHomeNavItem(nav, "⌂", language.equals("en") ? "Home" : "Inicio", true, () -> showHome());
+                  addHomeNavItem(nav, "▣", language.equals("en") ? "Live" : "TV", false, () -> openSection("live"));
+                  addHomeNavItem(nav, "◉", language.equals("en") ? "Movies" : "Películas", false, () -> openSection("vod"));
+                  addHomeNavItem(nav, "▤", language.equals("en") ? "Series" : "Series", false, () -> openSection("series"));
+                  addHomeNavItem(nav, "•••", language.equals("en") ? "More" : "Más", false, () -> showMoreMenu(nav));
+              }
+
+              void addHomeQuickCard(LinearLayout parent, String icon, String title,
+                                    String subtitle, int accent, Runnable action) {
+                  LinearLayout card = new LinearLayout(this);
+                  card.setOrientation(LinearLayout.HORIZONTAL);
+                  card.setGravity(Gravity.CENTER_VERTICAL);
+                  card.setPadding(dp(12), dp(8), dp(12), dp(8));
+                  card.setBackground(outlined(0xff101a2e, accent, 14));
+                  card.setElevation(dp(2));
+
+                  TextView symbol = label(icon, 24);
+                  symbol.setGravity(Gravity.CENTER);
+                  symbol.setTextColor(accent);
+                  card.addView(symbol, new LinearLayout.LayoutParams(dp(43), dp(43)));
+
+                  LinearLayout words = new LinearLayout(this);
+                  words.setOrientation(LinearLayout.VERTICAL);
+                  words.setGravity(Gravity.CENTER_VERTICAL);
+                  LinearLayout.LayoutParams wordsLp = new LinearLayout.LayoutParams(0, -2, 1);
+                  wordsLp.leftMargin = dp(8);
+                  card.addView(words, wordsLp);
+
+                  TextView name = label(title, 14);
+                  name.setTypeface(null, Typeface.BOLD);
+                  words.addView(name, match(dp(21)));
+                  TextView detail = label(subtitle, 10);
+                  detail.setTextColor(0xffaab8ce);
+                  words.addView(detail, match(dp(18)));
+
+                  TextView arrow = label("›", 25);
+                  arrow.setGravity(Gravity.CENTER);
+                  arrow.setTextColor(0xffdceaff);
+                  card.addView(arrow, new LinearLayout.LayoutParams(dp(24), dp(40)));
+
+                  LinearLayout.LayoutParams lp = match(dp(64));
+                  lp.bottomMargin = dp(7);
+                  parent.addView(card, lp);
+                  card.setOnClickListener(v -> action.run());
+              }
+
+              void addHomeNavItem(LinearLayout parent, String icon, String title,
+                                  boolean active, Runnable action) {
+                  LinearLayout item = new LinearLayout(this);
+                  item.setOrientation(LinearLayout.VERTICAL);
+                  item.setGravity(Gravity.CENTER);
+                  item.setPadding(dp(2), dp(2), dp(2), dp(2));
+                  if (active) item.setBackground(shape(0xff173b70, 11));
+
+                  TextView symbol = label(icon, 18);
+                  symbol.setGravity(Gravity.CENTER);
+                  symbol.setTextColor(active ? 0xff62d8ff : 0xffb8c8e0);
+                  item.addView(symbol, match(dp(25)));
+
+                  TextView caption = label(title, 9);
+                  caption.setGravity(Gravity.CENTER);
+                  caption.setTextColor(active ? WHITE : 0xffaebbd0);
+                  caption.setMaxLines(1);
+                  item.addView(caption, match(dp(17)));
+
+                  parent.addView(item, new LinearLayout.LayoutParams(0, -1, 1));
+                  item.setOnClickListener(v -> action.run());
+              }
+
+              void showMoreMenu(View anchor) {
+                  PopupMenu menu = new PopupMenu(this, anchor);
+                  menu.getMenu().add(language.equals("en") ? "Favorites" : "Favoritos");
+                  menu.getMenu().add(language.equals("en") ? "TV Guide" : "Guía TV");
+                  menu.getMenu().add("Catch Up");
+                  menu.getMenu().add(language.equals("en") ? "Playlists" : "Playlists");
+                  menu.getMenu().add("M3U");
+                  menu.getMenu().add(language.equals("en") ? "Settings" : "Ajustes");
+                  menu.setOnMenuItemClickListener(item -> {
+                      String selected = item.getTitle().toString();
+                      if (selected.equals(language.equals("en") ? "Favorites" : "Favoritos")) showFavorites();
+                      else if (selected.equals(language.equals("en") ? "TV Guide" : "Guía TV")) showGuide();
+                      else if (selected.equals("Catch Up")) showCatchUp();
+                      else if (selected.equals("M3U")) showM3U();
+                      else if (selected.equals(language.equals("en") ? "Settings" : "Ajustes")) showSettings();
+                      else showPlaylists();
+                      return true;
+                  });
+                  menu.show();
               }
 
               // Texto metalico 3D nitido: extrusion corta y cara metalica degradada.
@@ -5551,7 +5628,7 @@ jobs:
                   languageButton.setOnClickListener(v -> chooseLanguage());
                   languageRow.setOnClickListener(v -> chooseLanguage());
 
-                  TextView about = label("DESOSIRRI IPTV  ·  v4.2\n"
+                  TextView about = label("DESOSIRRI IPTV  ·  v6.0\n"
                       + (language.equals("en") ? "Integrated player · Xtream Codes · M3U" : "Reproductor integrado · Xtream Codes · M3U"), 12);
                   about.setGravity(Gravity.CENTER);
                   about.setTextColor(0xff9f91bd);
@@ -6146,5 +6223,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-5.0
+          name: DESOSIRRI-IPTV-APK-6.0
           path: app/build/outputs/apk/debug/app-debug.apk
