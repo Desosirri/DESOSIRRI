@@ -5568,7 +5568,7 @@ jobs:
                                   LinearLayout.LayoutParams episodeLp = match(-2);
                                   episodeLp.bottomMargin = dp(5);
                                   episodesPanel.addView(episodeRow, episodeLp);
-                                  episodeRow.setOnClickListener(v -> playEpisode(episode));
+                                  episodeRow.setOnClickListener(episodeView -> playEpisode(episode));
                               }
                           });
                       }
