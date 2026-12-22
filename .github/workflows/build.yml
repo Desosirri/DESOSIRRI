@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 6.2 - POSTERS MEJORADOS
+name: Build DESOSIRRI IPTV 6.3 - EXPERIENCIA PREMIUM
 
 on:
   workflow_dispatch:
@@ -3109,8 +3109,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 24
-                  versionName '6.2'
+                  versionCode 25
+                  versionName '6.3'
               }
           }
 
@@ -5213,7 +5213,7 @@ jobs:
 
                   card.setOnClickListener(v -> {
                       if (currentSection.equals("series")) showSeriesInfo(item);
-                      else playItem(item);
+                      else showMovieInfo(item);
                   });
 
                   return card;
@@ -5233,7 +5233,7 @@ jobs:
                           connection.setConnectTimeout(15000);
                           connection.setReadTimeout(20000);
                           connection.setUseCaches(true);
-                          connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) DESOSIRRI IPTV/6.2");
+                          connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) DESOSIRRI IPTV/6.3");
                           connection.setRequestProperty("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8");
                           connection.setRequestProperty("Connection", "keep-alive");
                           if (base != null && !base.isEmpty())
@@ -5261,6 +5261,112 @@ jobs:
                           if (connection != null) connection.disconnect();
                       }
                   });
+              }
+
+              void showMovieInfo(JSONObject item) {
+                  String id = item.optString("stream_id", item.optString("num", ""));
+                  executor.execute(() -> {
+                      JSONObject info = new JSONObject();
+                      JSONObject movieData = new JSONObject();
+                      try {
+                          String api = base + "/player_api.php?username="
+                              + URLEncoder.encode(user,"UTF-8")
+                              + "&password=" + URLEncoder.encode(pass,"UTF-8")
+                              + "&action=get_vod_info&vod_id="
+                              + URLEncoder.encode(id,"UTF-8");
+                          HttpURLConnection c = (HttpURLConnection)new URL(api).openConnection();
+                          c.setConnectTimeout(15000);
+                          c.setReadTimeout(20000);
+                          c.setRequestProperty("User-Agent", "DESOSIRRI IPTV/6.3");
+                          try (InputStream in = c.getInputStream();
+                               ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                              byte[] buf = new byte[8192];
+                              int len;
+                              while ((len = in.read(buf)) != -1) out.write(buf,0,len);
+                              JSONObject response = new JSONObject(out.toString("UTF-8"));
+                              info = response.optJSONObject("info");
+                              movieData = response.optJSONObject("movie_data");
+                              if (info == null) info = new JSONObject();
+                              if (movieData == null) movieData = new JSONObject();
+                          } finally { c.disconnect(); }
+                      } catch (Exception ignored) {
+                          // If the provider does not expose VOD details, show the available list data.
+                      }
+                      final JSONObject finalInfo = info;
+                      final JSONObject finalMovieData = movieData;
+                      handler.post(() -> displayMovieInfo(item, finalInfo, finalMovieData));
+                  });
+              }
+
+              void displayMovieInfo(JSONObject item, JSONObject info, JSONObject movieData) {
+                  String movieName = item.optString("name", "Película");
+                  LinearLayout content = new LinearLayout(this);
+                  content.setOrientation(LinearLayout.VERTICAL);
+                  content.setPadding(dp(18),dp(12),dp(18),dp(8));
+                  content.setBackgroundColor(BG);
+
+                  ImageView poster = new ImageView(this);
+                  poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                  poster.setBackground(shape(0xff302541,12));
+                  poster.setImageResource(android.R.drawable.ic_menu_gallery);
+                  LinearLayout.LayoutParams posterLp = new LinearLayout.LayoutParams(dp(150),dp(218));
+                  posterLp.gravity = Gravity.CENTER_HORIZONTAL;
+                  posterLp.bottomMargin = dp(14);
+                  content.addView(poster,posterLp);
+                  String image = posterUrl(item);
+                  if (image.isEmpty()) image = info.optString("movie_image", info.optString("cover_big", ""));
+                  if (!image.isEmpty() && !image.equals("null")) loadPoster(poster,image);
+
+                  TextView title = label(movieName,20);
+                  title.setTypeface(null,Typeface.BOLD);
+                  title.setGravity(Gravity.CENTER);
+                  title.setTextColor(Color.WHITE);
+                  content.addView(title,match(-2));
+
+                  String year = info.optString("releasedate", movieData.optString("releasedate", ""));
+                  if (year.length() >= 4) year = year.substring(0,4);
+                  String genre = info.optString("genre", movieData.optString("genre", ""));
+                  String duration = info.optString("duration", movieData.optString("duration", ""));
+                  String rating = info.optString("rating", movieData.optString("rating", ""));
+                  ArrayList<String> details = new ArrayList<>();
+                  if (!year.isEmpty() && !year.equals("null")) details.add(year);
+                  if (!genre.isEmpty() && !genre.equals("null")) details.add(genre);
+                  if (!duration.isEmpty() && !duration.equals("null")) details.add(duration);
+                  if (!rating.isEmpty() && !rating.equals("null") && !rating.equals("0")) details.add("★ " + rating);
+                  if (!details.isEmpty()) {
+                      TextView metadata = label(android.text.TextUtils.join("  •  ",details),12);
+                      metadata.setTextColor(0xffb9a9dc);
+                      metadata.setGravity(Gravity.CENTER);
+                      metadata.setPadding(0,dp(8),0,dp(10));
+                      content.addView(metadata,match(-2));
+                  }
+
+                  String plot = info.optString("plot", movieData.optString("plot", ""));
+                  if (plot.isEmpty() || plot.equals("null"))
+                      plot = item.optString("plot", "");
+                  if (!plot.isEmpty() && !plot.equals("null")) {
+                      TextView synopsisTitle = label(language.equals("en") ? "SYNOPSIS" : "SINOPSIS",12);
+                      synopsisTitle.setTypeface(null,Typeface.BOLD);
+                      synopsisTitle.setTextColor(0xff55cfff);
+                      synopsisTitle.setPadding(0,dp(8),0,dp(4));
+                      content.addView(synopsisTitle,match(-2));
+                      TextView synopsis = label(plot,14);
+                      synopsis.setTextColor(0xffe3deed);
+                      synopsis.setGravity(Gravity.START);
+                      synopsis.setPadding(0,0,0,dp(8));
+                      content.addView(synopsis,match(-2));
+                  }
+
+                  ScrollView scroll = new ScrollView(this);
+                  scroll.addView(content);
+                  AlertDialog dialog = new AlertDialog.Builder(this)
+                      .setView(scroll)
+                      .setPositiveButton(language.equals("en") ? "PLAY MOVIE" : "REPRODUCIR PELÍCULA", (d,w) -> playItem(item))
+                      .setNegativeButton(language.equals("en") ? "CLOSE" : "CERRAR", null)
+                      .create();
+                  dialog.show();
+                  dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(0xff55cfff);
+                  dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(0xffb9a9dc);
               }
 
               void showSeriesInfo(JSONObject item) {
