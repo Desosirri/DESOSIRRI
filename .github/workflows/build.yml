@@ -3109,8 +3109,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 20
-                  versionName '4.2'
+                  versionCode 21
+                  versionName '5.0'
               }
           }
 
@@ -3236,6 +3236,9 @@ jobs:
               EditText searchInput;
               PlayerView playerView;
               ExoPlayer player;
+              String currentPlaybackUrl = "";
+              int playbackRetryCount = 0;
+              static final int MAX_PLAYBACK_RETRIES = 2;
               boolean isFullscreen = false;
               boolean autoPlay = true;
               boolean keepScreenOn = true;
@@ -5229,6 +5232,8 @@ jobs:
 
               void playUrl(String url, String name) {
                   currentName = name;
+                  currentPlaybackUrl = url;
+                  playbackRetryCount = 0;
 
                   try {
                       releasePlayer();
@@ -5259,6 +5264,52 @@ jobs:
                           .setLoadControl(loadControl)
                           .setMediaSourceFactory(new DefaultMediaSourceFactory(data))
                           .build();
+
+                      // Recuperacion limitada: reintenta solo ante errores reales del reproductor.
+                      final ExoPlayer playbackPlayer = player;
+                      final String retryUrl = url;
+                      playbackPlayer.addListener(new Player.Listener() {
+                          @Override
+                          public void onPlaybackStateChanged(int playbackState) {
+                              // Al recuperar la reproduccion, se habilitan dos intentos para un futuro fallo.
+                              if (playbackState == Player.STATE_READY)
+                                  playbackRetryCount = 0;
+                          }
+
+                          @Override
+                          public void onPlayerError(PlaybackException error) {
+                              if (playbackRetryCount >= MAX_PLAYBACK_RETRIES) {
+                                  Toast.makeText(MainActivity.this,
+                                      tr("No se pudo recuperar el canal. Intenta abrirlo nuevamente."),
+                                      Toast.LENGTH_LONG).show();
+                                  return;
+                              }
+
+                              playbackRetryCount++;
+                              final int attempt = playbackRetryCount;
+                              Toast.makeText(MainActivity.this,
+                                  tr("Conexion interrumpida. Recuperando (") + attempt + "/" + MAX_PLAYBACK_RETRIES + ")...",
+                                  Toast.LENGTH_SHORT).show();
+
+                              handler.postDelayed(() -> {
+                                  // No reiniciar si el usuario ya cambio de canal o salio del reproductor.
+                                  if (player != playbackPlayer || !retryUrl.equals(currentPlaybackUrl))
+                                      return;
+
+                                  try {
+                                      playbackPlayer.seekToDefaultPosition();
+                                      playbackPlayer.prepare();
+                                      playbackPlayer.setPlayWhenReady(true);
+                                  } catch (Exception retryError) {
+                                      if (playbackRetryCount >= MAX_PLAYBACK_RETRIES) {
+                                          Toast.makeText(MainActivity.this,
+                                              tr("No se pudo recuperar el canal. Intenta abrirlo nuevamente."),
+                                              Toast.LENGTH_LONG).show();
+                                      }
+                                  }
+                              }, 3000);
+                          }
+                      });
 
                       if (playerView != null) playerView.setPlayer(player);
                       applySubtitlePreferences();
@@ -6095,5 +6146,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-4.8
+          name: DESOSIRRI-IPTV-APK-5.0
           path: app/build/outputs/apk/debug/app-debug.apk
