@@ -3658,24 +3658,24 @@ jobs:
                   LinearLayout header = new LinearLayout(this);
                   header.setOrientation(LinearLayout.VERTICAL);
                   header.setGravity(Gravity.CENTER_VERTICAL);
-                  header.setPadding(dp(5), dp(2), dp(5), dp(7));
+                  header.setPadding(dp(10), dp(3), dp(10), dp(7));
                   header.setBackground(outlined(0xff0c1830, 0xff2459a5, 12));
 
-                  TextView brand = label("DESOSIRRI IPTV", 21);
-                  brand.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-                  brand.setTextColor(0xfff4f7ff);
+                  TextView brand = label("DESOSIRRI IPTV", 22);
+                  brand.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
+                  brand.setTextColor(0xffffffff);
                   brand.setSingleLine(true);
-                  brand.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                  brand.setGravity(Gravity.CENTER);
-                  header.addView(brand, match(dp(31)));
+                  brand.setIncludeFontPadding(false);
+                  brand.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+                  header.addView(brand, match(dp(29)));
 
-                  TextView subtitle = label("PREMIUM IPTV PLAYER", 9);
+                  TextView subtitle = label("PREMIUM IPTV PLAYER", 10);
                   subtitle.setTextColor(0xff42cfff);
                   subtitle.setTypeface(null, Typeface.BOLD);
-                  subtitle.setGravity(Gravity.CENTER);
-                  header.addView(subtitle, match(dp(16)));
+                  subtitle.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+                  header.addView(subtitle, match(dp(17)));
 
-                  LinearLayout.LayoutParams lp = match(dp(54));
+                  LinearLayout.LayoutParams lp = match(dp(58));
                   lp.bottomMargin = dp(9);
                   root.addView(header, lp);
               }
@@ -4189,18 +4189,19 @@ jobs:
                   header.setPadding(dp(3), 0, dp(3), 0);
                   root.addView(header, match(dp(48)));
           
-                  TextView brand = metalText("DESOSIRRI", 22, false);
+                  TextView brand = label("DESOSIRRI", 19);
+                  brand.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
+                  brand.setTextColor(0xffffffff);
+                  brand.setSingleLine(true);
+                  brand.setIncludeFontPadding(false);
+                  brand.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+                  brand.setMinWidth(dp(112));
                   header.addView(brand, new LinearLayout.LayoutParams(0, -1, 1));
           
-                  TextView brandTag = label("IPTV  •  PREMIUM", 9);
-                  brandTag.setTextColor(0xff28c8ff);
-                  brandTag.setTypeface(null, Typeface.BOLD);
-                  header.addView(brandTag, new LinearLayout.LayoutParams(-2, -1));
-          
                   Button profileButton = btn("👤");
-                  profileButton.setTextSize(14);
-                  profileButton.setMinWidth(0);
-                  profileButton.setPadding(dp(8), 0, dp(8), 0);
+                  profileButton.setTextSize(13);
+                  profileButton.setMinWidth(dp(32));
+                  profileButton.setPadding(dp(4), 0, dp(4), 0);
                   profileButton.setBackground(outlined(0xff101a31, 0xff2858a8, 16));
                   LinearLayout.LayoutParams profileLp = new LinearLayout.LayoutParams(-2, dp(34));
                   profileLp.leftMargin = dp(6);
@@ -4208,9 +4209,9 @@ jobs:
                   profileButton.setOnClickListener(v -> showProfiles());
 
                   Button lang = btn(language.equals("en") ? "EN" : "ES");
-                  lang.setTextSize(10);
-                  lang.setMinWidth(0);
-                  lang.setPadding(dp(10), 0, dp(10), 0);
+                  lang.setTextSize(9);
+                  lang.setMinWidth(dp(32));
+                  lang.setPadding(dp(5), 0, dp(5), 0);
                   lang.setBackground(outlined(0xff101a31, 0xff2858a8, 16));
                   LinearLayout.LayoutParams langLp = new LinearLayout.LayoutParams(-2, dp(34));
                   langLp.leftMargin = dp(7);
@@ -4220,7 +4221,7 @@ jobs:
                   TextView settings = label("⚙", 21);
                   settings.setGravity(Gravity.CENTER);
                   settings.setBackground(shape(0xff101a31, 14));
-                  LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(dp(38), dp(34));
+                  LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(dp(34), dp(34));
                   settingsLp.leftMargin = dp(6);
                   header.addView(settings, settingsLp);
                   settings.setOnClickListener(v -> showSettings());
