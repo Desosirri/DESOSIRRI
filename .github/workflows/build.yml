@@ -1,5 +1,5 @@
 name: Build THE DESOSIRRI APK 9.5.1 - CORRECCION GIRO DE PANTALLA
-true:
+on:
   workflow_dispatch: null
   push:
     branches:
