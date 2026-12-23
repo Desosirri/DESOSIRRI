@@ -1,4 +1,4 @@
-name: Build DESOSIRRI IPTV 9.2 - FILTRO POR AÑO
+name: Build DESOSIRRI IPTV 9.3 - MI CONTENIDO
 on:
   workflow_dispatch:
   push:
@@ -76,8 +76,8 @@ jobs:
                  applicationId 'com.desosirri.iptv'
                  minSdk 23
                  targetSdk 28
-                 versionCode 35
-                 versionName '9.2'
+                 versionCode 36
+                 versionName '9.3'
              }
          }
          dependencies {
@@ -1201,12 +1201,9 @@ jobs:
                  addHomeQuickCard(content, "▤", language.equals("en") ? "Series" : "Series",
                      language.equals("en") ? "Continue with your favorite series" : "Encuentra tus series favoritas",
                      0xffd43d65, () -> openSection("series"));
-                 addHomeQuickCard(content, "★", language.equals("en") ? "Favorites" : "Favoritos",
-                     language.equals("en") ? "Your saved channels and titles" : "Tus canales y títulos guardados",
-                     0xffd69b28, () -> showFavorites());
-                 addHomeQuickCard(content, "▶", language.equals("en") ? "Continue watching" : "Continuar viendo",
-                     language.equals("en") ? "Resume your recent movies and episodes" : "Retoma tus películas y episodios recientes",
-                     0xff27c5d8, () -> showContinueWatching());
+                 addHomeQuickCard(content, "♥", language.equals("en") ? "My content" : "Mi contenido",
+                     language.equals("en") ? "Favorites, continue watching and new arrivals" : "Favoritos, continuar viendo y novedades",
+                     0xffd69b28, () -> showMyContent());
                  addRecentWatchSection(content);
                  addHomeRecommendations(content);
                  TextView logout = label("⇥  " + tr("Cerrar sesión"), 11);
@@ -1228,6 +1225,74 @@ jobs:
                  addHomeNavItem(nav, "◉", language.equals("en") ? "Movies" : "Películas", false, () -> openSection("vod"));
                  addHomeNavItem(nav, "▤", language.equals("en") ? "Series" : "Series", false, () -> openSection("series"));
                  addHomeNavItem(nav, "•••", language.equals("en") ? "More" : "Más", false, () -> showMoreMenu(nav));
+             }
+             void showMyContent() {
+                 releasePlayer();
+                 baseScreen();
+                 TextView title = label(language.equals("en") ? "♥ MY CONTENT" : "♥ MI CONTENIDO", 22);
+                 title.setTypeface(null, Typeface.BOLD);
+                 title.setTextColor(0xffffd36b);
+                 title.setGravity(Gravity.CENTER);
+                 root.addView(title, match(dp(48)));
+                 ScrollView scroll = new ScrollView(this);
+                 LinearLayout content = new LinearLayout(this);
+                 content.setOrientation(LinearLayout.VERTICAL);
+                 content.setPadding(dp(3), dp(5), dp(3), dp(10));
+                 scroll.addView(content);
+                 root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+                 addHomeQuickCard(content, "★", language.equals("en") ? "My favorites" : "Mis favoritos",
+                     language.equals("en") ? "Saved channels, movies and series" : "Tus canales, películas y series guardados",
+                     0xffffc44d, () -> showFavorites());
+                 addHomeQuickCard(content, "▶", language.equals("en") ? "Continue watching" : "Continuar viendo",
+                     language.equals("en") ? "Resume where you left off" : "Retoma donde te quedaste",
+                     0xff27c5d8, () -> showContinueWatching());
+                 TextView heading = label(language.equals("en") ? "RECENTLY ADDED" : "AGREGADO RECIENTEMENTE", 13);
+                 heading.setTypeface(null, Typeface.BOLD);
+                 heading.setTextColor(0xff55cfff);
+                 LinearLayout.LayoutParams headingLp = match(dp(32));
+                 headingLp.topMargin = dp(8);
+                 content.addView(heading, headingLp);
+                 ArrayList<JSONObject> recent = new ArrayList<>();
+                 for (JSONObject item : vodStreams) if (item != null && (!blockAdultContent || !isAdultContent(item))) recent.add(item);
+                 for (JSONObject item : seriesStreams) if (item != null && (!blockAdultContent || !isAdultContent(item))) recent.add(item);
+                 Collections.sort(recent, (a, b) -> Long.compare(parseSortDate(b), parseSortDate(a)));
+                 int shown = 0;
+                 for (JSONObject item : recent) {
+                     if (shown >= 25) break;
+                     if (parseSortDate(item) <= 0) continue;
+                     final JSONObject selected = item;
+                     final boolean series = seriesStreams.contains(item);
+                     LinearLayout row = new LinearLayout(this);
+                     row.setGravity(Gravity.CENTER_VERTICAL);
+                     row.setPadding(dp(11), dp(7), dp(11), dp(7));
+                     row.setBackground(outlined(0xff111d34, 0xff30466b, 12));
+                     TextView name = label(item.optString("name", "Contenido"), 13);
+                     name.setTypeface(null, Typeface.BOLD);
+                     name.setMaxLines(2);
+                     name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                     row.addView(name, new LinearLayout.LayoutParams(0, dp(42), 1));
+                     TextView kind = label(series ? (language.equals("en") ? "SERIES" : "SERIE") : (language.equals("en") ? "MOVIE" : "PELÍCULA"), 9);
+                     kind.setTextColor(series ? 0xffff8ba7 : 0xff55cfff);
+                     row.addView(kind, new LinearLayout.LayoutParams(-2, dp(30)));
+                     LinearLayout.LayoutParams rowLp = match(dp(58));
+                     rowLp.bottomMargin = dp(6);
+                     content.addView(row, rowLp);
+                     row.setOnClickListener(v -> {
+                         currentSection = series ? "series" : "vod";
+                         if (series) showSeriesInfo(selected); else showMovieInfo(selected);
+                     });
+                     shown++;
+                 }
+                 if (shown == 0) {
+                     TextView empty = label(language.equals("en") ? "New movies and series will appear here when your provider supplies their added dates." : "Aquí aparecerán las películas y series nuevas cuando tu proveedor incluya sus fechas de agregado.", 12);
+                     empty.setTextColor(0xffaab8ce);
+                     empty.setGravity(Gravity.CENTER);
+                     empty.setPadding(dp(12), dp(18), dp(12), dp(18));
+                     content.addView(empty, match(dp(90)));
+                 }
+                 Button back = btn(language.equals("en") ? "BACK TO HOME" : "VOLVER AL INICIO");
+                 root.addView(back, match(dp(44)));
+                 back.setOnClickListener(v -> showHome());
              }
              void addHomeRecommendations(LinearLayout parent) {
                  addHomePosterRail(parent, language.equals("en") ? "MOVIES FOR YOU" : "PELÍCULAS PARA TI", vodStreams, false);
@@ -4358,5 +4423,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-9.2
+          name: DESOSIRRI-IPTV-APK-9.3
           path: app/build/outputs/apk/debug/app-debug.apk
