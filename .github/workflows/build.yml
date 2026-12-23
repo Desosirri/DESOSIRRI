@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 8.1 - THREE COLUMN LANDSCAPE
+name: Build DESOSIRRI IPTV 8.2 - LIVE THREE COLUMN FIX
 
 on:
   workflow_dispatch:
@@ -94,8 +94,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 27
-                  versionName '8.1'
+                  versionCode 28
+                  versionName '8.2'
               }
           }
 
@@ -280,15 +280,22 @@ jobs:
                   super.onConfigurationChanged(newConfig);
                   if (root == null) return;
                   if (currentSection.equals("vod") || currentSection.equals("series")
-                      || (currentSection.equals("live") && !showingCountries)) {
+                      || currentSection.equals("live")) {
                       long position = 0L;
                       String resumeUrl = currentPlaybackUrl;
                       String resumeName = currentName;
                       try { if (player != null) position = player.getCurrentPosition(); }
                       catch (Exception ignored) {}
                       if (currentSection.equals("live")) {
-                          showCountryChannels(selectedCountry, countryNameForKey(selectedCountry),
-                              countryFlagForKey(selectedCountry));
+                          if (newConfig.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+                              String key = showingCountries || selectedCountry.isEmpty() ? "ALL" : selectedCountry;
+                              showCountryChannels(key, countryNameForKey(key), countryFlagForKey(key));
+                          } else if (showingCountries) {
+                              showCountries();
+                          } else {
+                              showCountryChannels(selectedCountry, countryNameForKey(selectedCountry),
+                                  countryFlagForKey(selectedCountry));
+                          }
                       } else showSection();
                       if (!resumeUrl.isEmpty()) playUrl(resumeUrl, resumeName, position);
                   }
@@ -1564,9 +1571,16 @@ jobs:
                   searchText = "";
                   posterDisplayLimit = 60;
                   if (section.equals("live")) {
-                      selectedCountry = "";
-                      showingCountries = true;
-                      showCountries();
+                      selectedCountry = "ALL";
+                      showingCountries = false;
+                      if (getResources().getConfiguration().orientation
+                          == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+                          showCountryChannels("ALL",
+                              language.equals("en") ? "All channels" : "Todos los canales", "🌐");
+                      } else {
+                          showingCountries = true;
+                          showCountries();
+                      }
                       return;
                   }
                   executor.execute(() -> {
