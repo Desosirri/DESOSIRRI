@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 8.5 - INICIO VISUAL CON CARRUSELES
+name: Build DESOSIRRI IPTV 8.7 - FAVORITOS EN SERIES Y EPISODIOS
 
 on:
   workflow_dispatch:
@@ -94,8 +94,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 31
-                  versionName '8.5'
+                  versionCode 33
+                  versionName '8.7'
               }
           }
 
@@ -2433,7 +2433,7 @@ jobs:
                   root.addView(back, backLp);
                   back.setOnClickListener(v -> showHome());
                   JSONArray all = savedFavorites();
-                  count.setText(all.length() + (language.equals("en") ? " saved channels" : " canales guardados"));
+                  count.setText(all.length() + (language.equals("en") ? " saved favorites" : " favoritos guardados"));
                   if (all.length() == 0) {
                       TextView empty = label(language.equals("en") ? "You have no favorite channels yet." : "Todavía no tienes canales favoritos.", 14);
                       empty.setGravity(Gravity.CENTER);
@@ -2460,8 +2460,19 @@ jobs:
                       rowLp.bottomMargin = dp(6);
                       listArea.addView(row, rowLp);
                       row.setOnClickListener(v -> {
-                          try { playUrl(dec(encryptedUrl), name); }
-                          catch (Exception e) { Toast.makeText(this, "No se pudo abrir este canal favorito.", Toast.LENGTH_SHORT).show(); }
+                          if (key.contains("|series|")) {
+                              String seriesId = key.substring(key.lastIndexOf("|series|") + 8);
+                              for (JSONObject seriesItem : seriesStreams) {
+                                  if (seriesId.equals(seriesItem.optString("series_id", seriesItem.optString("stream_id")))) {
+                                      showSeriesInfo(seriesItem);
+                                      return;
+                                  }
+                              }
+                              Toast.makeText(this, language.equals("en") ? "Reconnect to the playlist to open this series." : "Reconecta la lista para abrir esta serie.", Toast.LENGTH_SHORT).show();
+                          } else {
+                              try { playUrl(dec(encryptedUrl), name); }
+                              catch (Exception e) { Toast.makeText(this, "No se pudo abrir este favorito.", Toast.LENGTH_SHORT).show(); }
+                          }
                       });
                       remove.setOnClickListener(v -> {
                           toggleFavorite(key, name, "", null);
@@ -2756,6 +2767,25 @@ jobs:
                   title.setGravity(Gravity.CENTER);
                   title.setTextColor(Color.WHITE);
                   content.addView(title,match(-2));
+                  String movieExt = item.optString("container_extension", "mp4");
+                  String movieUrl = item.optString("direct_source", "");
+                  if (movieUrl.isEmpty()) movieUrl = base + "/movie/" + user + "/" + pass + "/" + id + "." + movieExt;
+                  String movieFavKey = favoriteKey("xtream", base + "|" + user + "|vod|" + id);
+                  LinearLayout detailActions = new LinearLayout(this);
+                  detailActions.setOrientation(LinearLayout.HORIZONTAL);
+                  detailActions.setGravity(Gravity.CENTER);
+                  LinearLayout.LayoutParams actionsLp = match(dp(44));
+                  actionsLp.topMargin = dp(8);
+                  actionsLp.bottomMargin = dp(4);
+                  content.addView(detailActions, actionsLp);
+                  TextView favorite = label(isFavorite(movieFavKey) ? "★" : "☆", 24);
+                  favorite.setTypeface(null, Typeface.BOLD);
+                  favorite.setTextColor(0xffffd54f);
+                  favorite.setGravity(Gravity.CENTER);
+                  favorite.setPadding(dp(12), dp(4), dp(12), dp(4));
+                  favorite.setBackground(outlined(0xff17243a, 0xff66552a, 18));
+                  detailActions.addView(favorite, new LinearLayout.LayoutParams(dp(52), dp(40)));
+                  favorite.setOnClickListener(v -> toggleFavorite(movieFavKey, movieName, movieUrl, favorite));
                   String year = info.optString("releasedate", movieData.optString("releasedate", ""));
                   if (year.length() >= 4) year = year.substring(0,4);
                   String genre = info.optString("genre", movieData.optString("genre", ""));
@@ -2864,6 +2894,22 @@ jobs:
                   title.setTypeface(null, Typeface.BOLD);
                   title.setGravity(Gravity.CENTER);
                   content.addView(title, match(-2));
+                  String seriesIdForFavorite = item.optString("series_id", item.optString("stream_id", ""));
+                  String seriesFavKey = favoriteKey("xtream", base + "|" + user + "|series|" + seriesIdForFavorite);
+                  TextView seriesFavorite = label(isFavorite(seriesFavKey) ? "★  " + (language.equals("en") ? "FAVORITE" : "FAVORITO") : "☆  " + (language.equals("en") ? "ADD TO FAVORITES" : "AGREGAR A FAVORITOS"), 13);
+                  seriesFavorite.setTypeface(null, Typeface.BOLD);
+                  seriesFavorite.setTextColor(0xffffd54f);
+                  seriesFavorite.setGravity(Gravity.CENTER);
+                  seriesFavorite.setPadding(dp(14), dp(9), dp(14), dp(9));
+                  seriesFavorite.setBackground(outlined(0xff17243a, 0xff66552a, 18));
+                  LinearLayout.LayoutParams seriesFavoriteLp = match(dp(42));
+                  seriesFavoriteLp.topMargin = dp(9);
+                  seriesFavoriteLp.bottomMargin = dp(4);
+                  content.addView(seriesFavorite, seriesFavoriteLp);
+                  seriesFavorite.setOnClickListener(v -> {
+                      toggleFavorite(seriesFavKey, seriesName, "", null);
+                      seriesFavorite.setText(isFavorite(seriesFavKey) ? "★  " + (language.equals("en") ? "FAVORITE" : "FAVORITO") : "☆  " + (language.equals("en") ? "ADD TO FAVORITES" : "AGREGAR A FAVORITOS"));
+                  });
                   ArrayList<String> details = new ArrayList<>();
                   String year = info.optString("releaseDate", info.optString("releasedate", ""));
                   if (year.length() >= 4) year = year.substring(0, 4);
@@ -2938,9 +2984,19 @@ jobs:
                                   episodeRow.setGravity(Gravity.CENTER_VERTICAL);
                                   episodeRow.setPadding(dp(10), dp(8), dp(10), dp(8));
                                   episodeRow.setBackground(outlined(0xff17243a, 0xff55cfff, 11));
+                                  LinearLayout episodeText = new LinearLayout(this);
+                                  episodeText.setOrientation(LinearLayout.VERTICAL);
                                   TextView episodeName = label("▶  " + episodeTitle, 13);
                                   episodeName.setMaxLines(2);
-                                  episodeRow.addView(episodeName, new LinearLayout.LayoutParams(0, -2, 1));
+                                  episodeText.addView(episodeName, match(-2));
+                                  String episodeDuration = episode.optString("duration", "");
+                                  if (!episodeDuration.isEmpty() && !episodeDuration.equals("null")) {
+                                      TextView episodeMeta = label(episodeDuration, 10);
+                                      episodeMeta.setTextColor(0xffb9a9dc);
+                                      episodeMeta.setPadding(dp(22), dp(2), 0, 0);
+                                      episodeText.addView(episodeMeta, match(-2));
+                                  }
+                                  episodeRow.addView(episodeText, new LinearLayout.LayoutParams(0, -2, 1));
                                   TextView playLabel = label(language.equals("en") ? "PLAY" : "VER", 10);
                                   playLabel.setTextColor(0xff55cfff);
                                   episodeRow.addView(playLabel);
@@ -4130,5 +4186,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-8.4
+          name: DESOSIRRI-IPTV-APK-8.7
           path: app/build/outputs/apk/debug/app-debug.apk
