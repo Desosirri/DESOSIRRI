@@ -1,4 +1,4 @@
-name: Build DESOSIRRI IPTV 9.3 - MI CONTENIDO
+name: Build DESOSIRRI IPTV 9.4 - DETALLES COMPLETOS
 on:
   workflow_dispatch:
   push:
@@ -76,8 +76,8 @@ jobs:
                  applicationId 'com.desosirri.iptv'
                  minSdk 23
                  targetSdk 28
-                 versionCode 36
-                 versionName '9.3'
+                 versionCode 37
+                 versionName '9.4'
              }
          }
          dependencies {
@@ -3030,16 +3030,25 @@ jobs:
                  favorite.setBackground(outlined(0xff17243a, 0xff66552a, 18));
                  detailActions.addView(favorite, new LinearLayout.LayoutParams(dp(52), dp(40)));
                  favorite.setOnClickListener(v -> toggleFavorite(movieFavKey, movieName, finalMovieUrl, favorite));
-                 String year = info.optString("releasedate", movieData.optString("releasedate", ""));
+                 String year = info.optString("releasedate", movieData.optString("releasedate",
+                     item.optString("releaseDate", item.optString("year", ""))));
                  if (year.length() >= 4) year = year.substring(0,4);
-                 String genre = info.optString("genre", movieData.optString("genre", ""));
+                 String genre = info.optString("genre", movieData.optString("genre", item.optString("genre", "")));
                  String duration = info.optString("duration", movieData.optString("duration", ""));
-                 String rating = info.optString("rating", movieData.optString("rating", ""));
+                 if (duration.isEmpty() || duration.equals("null")) {
+                     int seconds = info.optInt("duration_secs", movieData.optInt("duration_secs", 0));
+                     if (seconds > 0) {
+                         int minutes = seconds / 60;
+                         duration = minutes / 60 > 0 ? (minutes / 60) + "h " + (minutes % 60) + " min" : minutes + " min";
+                     }
+                 }
+                 String rating = info.optString("rating", movieData.optString("rating",
+                     item.optString("rating", info.optString("imdb_rating", ""))));
                  ArrayList<String> details = new ArrayList<>();
-                 if (!year.isEmpty() && !year.equals("null")) details.add(year);
-                 if (!genre.isEmpty() && !genre.equals("null")) details.add(genre);
-                 if (!duration.isEmpty() && !duration.equals("null")) details.add(duration);
-                 if (!rating.isEmpty() && !rating.equals("null") && !rating.equals("0")) details.add("★ " + rating);
+                 if (!year.isEmpty() && !year.equals("null")) details.add((language.equals("en") ? "Year: " : "Año: ") + year);
+                 if (!genre.isEmpty() && !genre.equals("null")) details.add((language.equals("en") ? "Genre: " : "Género: ") + genre);
+                 if (!duration.isEmpty() && !duration.equals("null")) details.add((language.equals("en") ? "Duration: " : "Duración: ") + duration);
+                 if (!rating.isEmpty() && !rating.equals("null") && !rating.equals("0")) details.add((language.equals("en") ? "Rating ★ " : "Puntuación ★ ") + rating);
                  if (!details.isEmpty()) {
                      TextView metadata = label(android.text.TextUtils.join("  •  ",details),12);
                      metadata.setTextColor(0xffb9a9dc);
@@ -3155,13 +3164,22 @@ jobs:
                      seriesFavorite.setText(isFavorite(seriesFavKey) ? "★  " + (language.equals("en") ? "FAVORITE" : "FAVORITO") : "☆  " + (language.equals("en") ? "ADD TO FAVORITES" : "AGREGAR A FAVORITOS"));
                  });
                  ArrayList<String> details = new ArrayList<>();
-                 String year = info.optString("releaseDate", info.optString("releasedate", ""));
+                 String year = info.optString("releaseDate", info.optString("releasedate",
+                     item.optString("releaseDate", item.optString("year", ""))));
                  if (year.length() >= 4) year = year.substring(0, 4);
-                 String genre = info.optString("genre", "");
-                 String rating = info.optString("rating", "");
-                 if (!year.isEmpty() && !year.equals("null")) details.add(year);
-                 if (!genre.isEmpty() && !genre.equals("null")) details.add(genre);
-                 if (!rating.isEmpty() && !rating.equals("null") && !rating.equals("0")) details.add("★ " + rating);
+                 String genre = info.optString("genre", item.optString("genre", ""));
+                 String rating = info.optString("rating", item.optString("rating", info.optString("imdb_rating", "")));
+                 if (!year.isEmpty() && !year.equals("null")) details.add((language.equals("en") ? "Year: " : "Año: ") + year);
+                 if (!genre.isEmpty() && !genre.equals("null")) details.add((language.equals("en") ? "Genre: " : "Género: ") + genre);
+                 if (!rating.isEmpty() && !rating.equals("null") && !rating.equals("0")) details.add((language.equals("en") ? "Rating ★ " : "Puntuación ★ ") + rating);
+                 int totalEpisodes = 0;
+                 Iterator<String> countKeys = seasons.keys();
+                 while (countKeys.hasNext()) {
+                     JSONArray countArray = seasons.optJSONArray(countKeys.next());
+                     if (countArray != null) totalEpisodes += countArray.length();
+                 }
+                 if (seasons.length() > 0) details.add((language.equals("en") ? "Seasons: " : "Temporadas: ") + seasons.length());
+                 if (totalEpisodes > 0) details.add((language.equals("en") ? "Episodes: " : "Episodios: ") + totalEpisodes);
                  if (!details.isEmpty()) {
                      TextView metadata = label(android.text.TextUtils.join("  •  ", details), 12);
                      metadata.setGravity(Gravity.CENTER);
@@ -3235,7 +3253,7 @@ jobs:
                                  episodeText.addView(episodeName, match(-2));
                                  String episodeDuration = episode.optString("duration", "");
                                  if (!episodeDuration.isEmpty() && !episodeDuration.equals("null")) {
-                                     TextView episodeMeta = label(episodeDuration, 10);
+                                     TextView episodeMeta = label((language.equals("en") ? "Duration: " : "Duración: ") + episodeDuration, 10);
                                      episodeMeta.setTextColor(0xffb9a9dc);
                                      episodeMeta.setPadding(dp(22), dp(2), 0, 0);
                                      episodeText.addView(episodeMeta, match(-2));
@@ -4423,5 +4441,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-9.3
+          name: DESOSIRRI-IPTV-APK-9.4
           path: app/build/outputs/apk/debug/app-debug.apk
