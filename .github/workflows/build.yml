@@ -4049,8 +4049,10 @@ jobs:
                   header.setOrientation(LinearLayout.HORIZONTAL);
                   header.setPadding(dp(3), 0, dp(3), 0);
                   root.addView(header, match(dp(48)));
-                  TextView brand = metalText("DESOSIRRI", 22, false);
-                  header.addView(brand, new LinearLayout.LayoutParams(0, -1, 1));
+                  TextView brand = metalText("DESOSIRRI", 20, false);
+                  brand.setSingleLine(true);
+                  brand.setIncludeFontPadding(false);
+                  header.addView(brand, new LinearLayout.LayoutParams(dp(132), -1));
                   TextView brandTag = label("IPTV  •  PREMIUM", 9);
                   brandTag.setTextColor(0xff28c8ff);
                   brandTag.setTypeface(null, Typeface.BOLD);
