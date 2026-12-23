@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 8.4 - PELICULAS Y SERIES MEJORADAS
+name: Build DESOSIRRI IPTV 8.5 - INICIO VISUAL CON CARRUSELES
 
 on:
   workflow_dispatch:
@@ -94,8 +94,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 30
-                  versionName '8.4'
+                  versionCode 31
+                  versionName '8.5'
               }
           }
 
@@ -1233,66 +1233,100 @@ jobs:
                   addHomeNavItem(nav, "•••", language.equals("en") ? "More" : "Más", false, () -> showMoreMenu(nav));
               }
               void addHomeRecommendations(LinearLayout parent) {
-                  ArrayList<JSONObject> recommendations = new ArrayList<>();
-                  ArrayList<Boolean> isSeries = new ArrayList<>();
-                  for (JSONObject item : vodStreams) {
-                      if (item != null && parseRating(item) > 0) { recommendations.add(item); isSeries.add(false); }
-                  }
-                  for (JSONObject item : seriesStreams) {
-                      if (item != null && parseRating(item) > 0) { recommendations.add(item); isSeries.add(true); }
-                  }
-                  if (recommendations.isEmpty()) return;
-                  ArrayList<Integer> order = new ArrayList<>();
-                  for (int i=0; i<recommendations.size(); i++) order.add(i);
-                  Collections.sort(order, (a,b) -> Double.compare(parseRating(recommendations.get(b)), parseRating(recommendations.get(a))));
-                  TextView heading = label(language.equals("en") ? "TOP RATED FOR YOU" : "RECOMENDADOS · MEJOR VALORADOS", 11);
+                  addHomePosterRail(parent, language.equals("en") ? "MOVIES FOR YOU" : "PELÍCULAS PARA TI", vodStreams, false);
+                  addHomePosterRail(parent, language.equals("en") ? "SERIES TO DISCOVER" : "SERIES PARA DESCUBRIR", seriesStreams, true);
+              }
+              void addHomePosterRail(LinearLayout parent, String title, ArrayList<JSONObject> items, boolean series) {
+                  if (items == null || items.isEmpty()) return;
+                  TextView heading = label(title, 12);
                   heading.setTypeface(null, Typeface.BOLD);
-                  heading.setTextColor(0xffffc66d);
-                  LinearLayout.LayoutParams hp = match(dp(25)); hp.topMargin = dp(8);
+                  heading.setTextColor(series ? 0xffff8ba7 : 0xffc0a4ff);
+                  LinearLayout.LayoutParams hp = match(dp(27));
+                  hp.topMargin = dp(10);
                   parent.addView(heading, hp);
-                  for (int n=0; n<Math.min(5, order.size()); n++) {
-                      int index = order.get(n);
-                      JSONObject item = recommendations.get(index);
-                      boolean series = isSeries.get(index);
-                      LinearLayout row = new LinearLayout(this);
-                      row.setGravity(Gravity.CENTER_VERTICAL);
-                      row.setPadding(dp(11), dp(7), dp(11), dp(7));
-                      row.setBackground(outlined(0xff111d34, 0xff70552b, 11));
-                      TextView name = label(item.optString("name", "Contenido"), 12);
-                      name.setMaxLines(1); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                      row.addView(name, new LinearLayout.LayoutParams(0, dp(36), 1));
-                      TextView rating = label("★ " + item.optString("rating", ""), 11);
-                      rating.setTextColor(0xffffc66d); row.addView(rating);
-                      LinearLayout.LayoutParams rp = match(dp(50)); rp.bottomMargin = dp(5); parent.addView(row, rp);
-                      row.setOnClickListener(v -> {
+                  HorizontalScrollView horizontal = new HorizontalScrollView(this);
+                  horizontal.setHorizontalScrollBarEnabled(false);
+                  horizontal.setClipToPadding(false);
+                  horizontal.setPadding(dp(1), dp(2), dp(1), dp(8));
+                  LinearLayout rail = new LinearLayout(this);
+                  rail.setOrientation(LinearLayout.HORIZONTAL);
+                  horizontal.addView(rail, new HorizontalScrollView.LayoutParams(-2, dp(180)));
+                  LinearLayout.LayoutParams scrollLp = match(dp(190));
+                  scrollLp.bottomMargin = dp(3);
+                  parent.addView(horizontal, scrollLp);
+                  String previousSection = currentSection;
+                  currentSection = series ? "series" : "vod";
+                  int count = Math.min(12, items.size());
+                  for (int i = 0; i < count; i++) {
+                      JSONObject item = items.get(i);
+                      if (item == null) continue;
+                      LinearLayout card = new LinearLayout(this);
+                      card.setOrientation(LinearLayout.VERTICAL);
+                      card.setPadding(dp(5), dp(5), dp(5), dp(6));
+                      card.setBackground(outlined(0xff111b30, 0xff30466b, 12));
+                      LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(dp(112), dp(172));
+                      cardLp.rightMargin = dp(8);
+                      rail.addView(card, cardLp);
+                      ImageView poster = new ImageView(this);
+                      poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                      poster.setBackground(shape(0xff302541, 8));
+                      poster.setImageResource(android.R.drawable.ic_menu_gallery);
+                      card.addView(poster, new LinearLayout.LayoutParams(-1, dp(142)));
+                      String image = posterUrl(item);
+                      if (!image.isEmpty()) loadPoster(poster, image);
+                      TextView name = label(item.optString("name", series ? "Serie" : "Película"), 10);
+                      name.setTypeface(null, Typeface.BOLD);
+                      name.setMaxLines(2);
+                      name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                      LinearLayout.LayoutParams nameLp = match(dp(34));
+                      nameLp.topMargin = dp(4);
+                      card.addView(name, nameLp);
+                      TextView kind = label(series ? (language.equals("en") ? "SERIES" : "SERIE") : (language.equals("en") ? "MOVIE" : "PELÍCULA"), 8);
+                      kind.setTextColor(series ? 0xffff8ba7 : 0xff55cfff);
+                      card.addView(kind);
+                      card.setOnClickListener(v -> {
                           currentSection = series ? "series" : "vod";
                           if (series) showSeriesInfo(item); else showMovieInfo(item);
                       });
                   }
+                  currentSection = previousSection;
               }
               void addRecentWatchSection(LinearLayout parent) {
                   JSONArray history = watchHistory();
                   if (history.length() == 0) return;
-                  TextView heading = label(language.equals("en") ? "RECENTLY WATCHED" : "VISTO RECIENTEMENTE", 11);
+                  TextView heading = label(language.equals("en") ? "CONTINUE WATCHING" : "CONTINUAR VIENDO", 12);
                   heading.setTypeface(null, Typeface.BOLD);
                   heading.setTextColor(0xff55cfff);
-                  LinearLayout.LayoutParams hp = match(dp(25)); hp.topMargin = dp(5);
+                  LinearLayout.LayoutParams hp = match(dp(27)); hp.topMargin = dp(7);
                   parent.addView(heading, hp);
-                  for (int i=0; i<Math.min(3, history.length()); i++) {
+                  HorizontalScrollView horizontal = new HorizontalScrollView(this);
+                  horizontal.setHorizontalScrollBarEnabled(false);
+                  horizontal.setClipToPadding(false);
+                  LinearLayout rail = new LinearLayout(this);
+                  rail.setOrientation(LinearLayout.HORIZONTAL);
+                  horizontal.addView(rail, new HorizontalScrollView.LayoutParams(-2, dp(64)));
+                  parent.addView(horizontal, match(dp(72)));
+                  for (int i = 0; i < Math.min(8, history.length()); i++) {
                       JSONObject entry = history.optJSONObject(i);
                       if (entry == null) continue;
                       final JSONObject selected = entry;
-                      LinearLayout row = new LinearLayout(this);
-                      row.setGravity(Gravity.CENTER_VERTICAL);
-                      row.setPadding(dp(11), dp(7), dp(11), dp(7));
-                      row.setBackground(outlined(0xff101a2d, 0xff263b5e, 11));
-                      TextView name = label("▶  " + entry.optString("name", "Contenido"), 12);
-                      name.setMaxLines(1); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                      row.addView(name, new LinearLayout.LayoutParams(0, dp(36), 1));
-                      TextView resume = label(language.equals("en") ? "RESUME" : "SEGUIR", 9);
-                      resume.setTextColor(0xff55cfff); row.addView(resume);
-                      LinearLayout.LayoutParams rp = match(dp(50)); rp.bottomMargin = dp(5); parent.addView(row, rp);
-                      row.setOnClickListener(v -> {
+                      LinearLayout card = new LinearLayout(this);
+                      card.setOrientation(LinearLayout.VERTICAL);
+                      card.setGravity(Gravity.CENTER_VERTICAL);
+                      card.setPadding(dp(10), dp(7), dp(10), dp(7));
+                      card.setBackground(outlined(0xff101a2d, 0xff263b5e, 11));
+                      LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(190), dp(64));
+                      cp.rightMargin = dp(8);
+                      rail.addView(card, cp);
+                      TextView name = label("▶  " + selected.optString("name", "Contenido"), 11);
+                      name.setTypeface(null, Typeface.BOLD);
+                      name.setMaxLines(2);
+                      name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                      card.addView(name, match(dp(36)));
+                      TextView resume = label(language.equals("en") ? "RESUME PLAYBACK  ›" : "REANUDAR REPRODUCCIÓN  ›", 8);
+                      resume.setTextColor(0xff55cfff);
+                      card.addView(resume);
+                      card.setOnClickListener(v -> {
                           try { playHistoryItem(dec(selected.optString("url_enc", "")), selected.optString("name", "Contenido"), selected.optLong("position", 0)); }
                           catch (Exception e) { Toast.makeText(this, "No se pudo continuar este contenido.", Toast.LENGTH_SHORT).show(); }
                       });
