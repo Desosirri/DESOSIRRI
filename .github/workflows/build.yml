@@ -94,8 +94,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 28
-                  versionName '8.2'
+                  versionCode 29
+                  versionName '8.3'
               }
           }
 
@@ -2526,25 +2526,30 @@ jobs:
                   }
               }
               void addLiveRow(JSONObject item) {
-                  String name = item.optString("name","Canal");
+                  String name = item.optString("name", "Canal");
+                  boolean playing = name.equals(currentName);
                   LinearLayout row = new LinearLayout(this);
                   row.setGravity(Gravity.CENTER_VERTICAL);
-                  row.setPadding(dp(12),dp(8),dp(12),dp(8));
-                  row.setBackground(outlined(0xff111d32, 0xff243b60, 14));
+                  row.setPadding(dp(12), dp(8), dp(12), dp(8));
+                  row.setBackground(outlined(playing ? 0xff17365b : 0xff111d32,
+                      playing ? 0xff35c8ff : 0xff29456f, 14));
                   ImageView logo = new ImageView(this);
-                  logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                  logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                  logo.setPadding(dp(3), dp(3), dp(3), dp(3));
                   logo.setBackground(shape(0xff1b2b45, 10));
                   logo.setImageResource(android.R.drawable.ic_media_play);
-                  LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(42), dp(42));
-                  logoLp.rightMargin = dp(11);
+                  LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(54), dp(54));
+                  logoLp.rightMargin = dp(12);
                   row.addView(logo, logoLp);
                   String logoUrl = item.optString("stream_icon", "");
                   if (!logoUrl.isEmpty() && !logoUrl.equals("null")) loadPoster(logo, logoUrl);
-                  TextView title = label(name,14);
+                  TextView title = label(name, 15);
+                  title.setTypeface(null, playing ? Typeface.BOLD : Typeface.NORMAL);
+                  title.setTextColor(playing ? 0xff65d8ff : WHITE);
                   title.setMaxLines(2);
-                  row.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-                  TextView play = label("VER",11);
-                  play.setTextColor(0xffa889ff);
+                  row.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+                  TextView play = label(playing ? "▶" : "VER", 12);
+                  play.setTextColor(playing ? 0xff65d8ff : 0xffa889ff);
                   row.addView(play);
                   String streamId = item.optString("stream_id", item.optString("num", ""));
                   String ext = item.optString("container_extension", "ts");
@@ -2555,13 +2560,13 @@ jobs:
                   String favKey = favoriteKey("xtream", base + "|" + user + "|" + streamId);
                   TextView star = label(isFavorite(favKey) ? "★" : "☆", 23);
                   star.setTextColor(0xffffd54f);
-                  LinearLayout.LayoutParams starLp = new LinearLayout.LayoutParams(dp(36), dp(40));
+                  LinearLayout.LayoutParams starLp = new LinearLayout.LayoutParams(dp(36), dp(44));
                   starLp.leftMargin = dp(8);
                   row.addView(star, starLp);
                   star.setOnClickListener(v -> toggleFavorite(favKey, name, streamUrl, star));
-                  LinearLayout.LayoutParams lp = match(dp(66));
+                  LinearLayout.LayoutParams lp = match(dp(78));
                   lp.bottomMargin = dp(7);
-                  listArea.addView(row,lp);
+                  listArea.addView(row, lp);
                   row.setOnClickListener(v -> playItem(item));
               }
               void addPosterGrid(ArrayList<JSONObject> items) {
