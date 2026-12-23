@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 8.7 - FAVORITOS EN SERIES Y EPISODIOS
+name: Build DESOSIRRI IPTV 8.8 - GENEROS DE PELICULAS
 
 on:
   workflow_dispatch:
@@ -94,8 +94,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 33
-                  versionName '8.7'
+                  versionCode 34
+                  versionName '8.8'
               }
           }
 
@@ -2010,6 +2010,11 @@ jobs:
                   categoryScroll.addView(categoryList);
                   categoryPanel.addView(categoryScroll, new LinearLayout.LayoutParams(-1, 0, 1));
                   addLandscapeCategory(categoryList, tr("Todas las categorías"), "");
+                  if (currentSection.equals("vod")) {
+                      String[][] genres = movieGenres();
+                      for (String[] genre : genres)
+                          addLandscapeCategory(categoryList, genre[0], "genre:" + genre[1]);
+                  }
                   for (JSONObject category : categories) {
                       addLandscapeCategory(categoryList,
                           category.optString("category_name", tr("Categoría")),
@@ -2104,6 +2109,44 @@ jobs:
                   back.setOnClickListener(v -> showHome());
                   renderItems();
               }
+              String[][] movieGenres() {
+                  return new String[][] {
+                      {language.equals("en") ? "Action" : "Acción", "accion"},
+                      {language.equals("en") ? "Comedy" : "Comedia", "comedia"},
+                      {language.equals("en") ? "Romance" : "Romance", "romance"},
+                      {language.equals("en") ? "Drama" : "Drama", "drama"},
+                      {language.equals("en") ? "Horror" : "Terror", "terror"},
+                      {language.equals("en") ? "Science Fiction" : "Ciencia ficción", "ciencia"},
+                      {language.equals("en") ? "Adventure" : "Aventura", "aventura"},
+                      {language.equals("en") ? "Animation" : "Animación", "animacion"},
+                      {language.equals("en") ? "Thriller" : "Suspenso", "suspenso"},
+                      {language.equals("en") ? "Documentary" : "Documentales", "documental"}
+                  };
+              }
+              boolean matchesMovieGenre(JSONObject item, String key) {
+                  String raw = item.optString("name", "") + " "
+                      + item.optString("category_name", "") + " "
+                      + item.optString("genre", "") + " "
+                      + item.optString("plot", "") + " "
+                      + item.optString("director", "");
+                  String n = normalized(raw);
+                  String[] terms;
+                  switch (key) {
+                      case "accion": terms = new String[]{"action", "accion", "acciones"}; break;
+                      case "comedia": terms = new String[]{"comedy", "comedia", "comedias"}; break;
+                      case "romance": terms = new String[]{"romance", "romantica", "romantico"}; break;
+                      case "drama": terms = new String[]{"drama", "dramatic"}; break;
+                      case "terror": terms = new String[]{"horror", "terror", "scary"}; break;
+                      case "ciencia": terms = new String[]{"science fiction", "sci-fi", "scifi", "ciencia ficcion"}; break;
+                      case "aventura": terms = new String[]{"adventure", "aventura"}; break;
+                      case "animacion": terms = new String[]{"animation", "animated", "animacion", "anime"}; break;
+                      case "suspenso": terms = new String[]{"thriller", "suspense", "suspenso"}; break;
+                      case "documental": terms = new String[]{"documentary", "documental"}; break;
+                      default: return false;
+                  }
+                  for (String term : terms) if (n.contains(term)) return true;
+                  return false;
+              }
               void addLandscapeCategory(LinearLayout parent, String name, String id) {
                   TextView item = label(name, 12);
                   item.setMaxLines(2);
@@ -2145,6 +2188,9 @@ jobs:
                   Spinner spinner = new Spinner(this);
                   ArrayList<String> names = new ArrayList<>();
                   names.add(tr("Todas las categorías"));
+                  if (currentSection.equals("vod")) {
+                      for (String[] genre : movieGenres()) names.add(genre[0]);
+                  }
                   for (JSONObject c : categories)
                       names.add(c.optString("category_name", tr("Categoría")));
                   ArrayAdapter<String> adapter = new ArrayAdapter<>(
@@ -2158,8 +2204,14 @@ jobs:
                           public void onItemSelected(
                               android.widget.AdapterView<?> p,
                               View v, int position, long id) {
-                              currentCategory = position == 0 ? ""
-                                  : categories.get(position-1).optString("category_id");
+                              if (position == 0) {
+                                  currentCategory = "";
+                              } else if (currentSection.equals("vod") && position <= movieGenres().length) {
+                                  currentCategory = "genre:" + movieGenres()[position-1][1];
+                              } else {
+                                  int categoryIndex = position - 1 - (currentSection.equals("vod") ? movieGenres().length : 0);
+                                  currentCategory = categories.get(categoryIndex).optString("category_id");
+                              }
                               posterDisplayLimit = 60;
                               renderItems();
                           }
@@ -2527,8 +2579,12 @@ jobs:
                           if (!selectedCountry.equals("ALL") &&
                               !countryFor(item).equals(selectedCountry)) continue;
                       } else {
-                          if (!currentCategory.isEmpty() && !currentCategory.equals(cat))
+                          if (currentCategory.startsWith("genre:")) {
+                              if (!currentSection.equals("vod") ||
+                                  !matchesMovieGenre(item, currentCategory.substring(6))) continue;
+                          } else if (!currentCategory.isEmpty() && !currentCategory.equals(cat)) {
                               continue;
+                          }
                       }
                       String searchable = (name + " " + item.optString("category_name", "") + " "
                           + item.optString("genre", "") + " " + item.optString("plot", "") + " "
