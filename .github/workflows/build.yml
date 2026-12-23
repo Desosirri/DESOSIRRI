@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 8.2 - LIVE THREE COLUMN FIX
+name: Build DESOSIRRI IPTV 8.3 - PRESENTACION MEJORADA
 
 on:
   workflow_dispatch:
@@ -1798,7 +1798,7 @@ jobs:
                   countryPanel.setOrientation(LinearLayout.VERTICAL);
                   countryPanel.setPadding(dp(7), dp(5), dp(7), dp(5));
                   countryPanel.setBackground(outlined(0xff0d1729, 0xff28436d, 14));
-                  root.addView(countryPanel, new LinearLayout.LayoutParams(0, -1, 0.82f));
+                  root.addView(countryPanel, new LinearLayout.LayoutParams(0, -1, 0.98f));
                   TextView countryTitle = label(language.equals("en") ? "COUNTRIES" : "PAÍSES", 14);
                   countryTitle.setTypeface(null, Typeface.BOLD);
                   countryTitle.setTextColor(0xff55cfff);
@@ -1825,7 +1825,7 @@ jobs:
                       boolean selected = key.equals(country[0]);
                       option.setBackground(outlined(selected ? 0xff17365b : 0xff111d32,
                           selected ? 0xff35c8ff : 0xff293d5e, 9));
-                      LinearLayout.LayoutParams optionLp = match(dp(48));
+                      LinearLayout.LayoutParams optionLp = match(dp(52));
                       optionLp.bottomMargin = dp(5);
                       countryList.addView(option, optionLp);
                       String countryKey = country[0];
@@ -1842,7 +1842,7 @@ jobs:
                   LinearLayout channelPanel = new LinearLayout(this);
                   channelPanel.setOrientation(LinearLayout.VERTICAL);
                   channelPanel.setPadding(dp(5), dp(2), dp(5), dp(2));
-                  root.addView(channelPanel, new LinearLayout.LayoutParams(0, -1, 1.38f));
+                  root.addView(channelPanel, new LinearLayout.LayoutParams(0, -1, 1.42f));
                   TextView title = label(flag + "  " + name, 19);
                   title.setTypeface(null, Typeface.BOLD);
                   channelPanel.addView(title, match(dp(37)));
@@ -1871,7 +1871,7 @@ jobs:
                   playerPanel.setOrientation(LinearLayout.VERTICAL);
                   playerPanel.setPadding(dp(8), dp(7), dp(8), dp(7));
                   playerPanel.setBackground(outlined(0xff0d1729, 0xff28436d, 14));
-                  root.addView(playerPanel, new LinearLayout.LayoutParams(0, -1, 1.12f));
+                  root.addView(playerPanel, new LinearLayout.LayoutParams(0, -1, 1.18f));
                   TextView playerTitle = label(language.equals("en") ? "NOW PLAYING" : "REPRODUCTOR", 14);
                   playerTitle.setTypeface(null, Typeface.BOLD);
                   playerTitle.setTextColor(0xff55cfff);
@@ -1965,7 +1965,7 @@ jobs:
                   categoryPanel.setOrientation(LinearLayout.VERTICAL);
                   categoryPanel.setPadding(dp(7), dp(5), dp(7), dp(5));
                   categoryPanel.setBackground(outlined(0xff0d1729, 0xff28436d, 14));
-                  root.addView(categoryPanel, new LinearLayout.LayoutParams(0, -1, 0.82f));
+                  root.addView(categoryPanel, new LinearLayout.LayoutParams(0, -1, 0.98f));
                   TextView categoryTitle = label(tr("Categorías").toUpperCase(Locale.ROOT), 14);
                   categoryTitle.setTypeface(null, Typeface.BOLD);
                   categoryTitle.setTextColor(0xff55cfff);
@@ -1992,7 +1992,7 @@ jobs:
                   LinearLayout contentPanel = new LinearLayout(this);
                   contentPanel.setOrientation(LinearLayout.VERTICAL);
                   contentPanel.setPadding(dp(5), dp(2), dp(5), dp(2));
-                  root.addView(contentPanel, new LinearLayout.LayoutParams(0, -1, 1.38f));
+                  root.addView(contentPanel, new LinearLayout.LayoutParams(0, -1, 1.42f));
                   String heading = currentSection.equals("vod") ? tr("Películas") : tr("Series");
                   TextView title = label(heading.toUpperCase(Locale.ROOT), 20);
                   title.setTypeface(null, Typeface.BOLD);
@@ -2044,7 +2044,7 @@ jobs:
                   playerPanel.setOrientation(LinearLayout.VERTICAL);
                   playerPanel.setPadding(dp(8), dp(7), dp(8), dp(7));
                   playerPanel.setBackground(outlined(0xff0d1729, 0xff28436d, 14));
-                  root.addView(playerPanel, new LinearLayout.LayoutParams(0, -1, 1.12f));
+                  root.addView(playerPanel, new LinearLayout.LayoutParams(0, -1, 1.18f));
                   TextView playerTitle = label(language.equals("en") ? "NOW PLAYING" : "REPRODUCTOR", 14);
                   playerTitle.setTypeface(null, Typeface.BOLD);
                   playerTitle.setTextColor(0xff55cfff);
@@ -2078,7 +2078,7 @@ jobs:
                   item.setBackground(outlined(currentCategory.equals(id)
                       ? 0xff17365b : 0xff111d32,
                       currentCategory.equals(id) ? 0xff35c8ff : 0xff293d5e, 9));
-                  LinearLayout.LayoutParams lp = match(dp(49));
+                  LinearLayout.LayoutParams lp = match(dp(53));
                   lp.bottomMargin = dp(5);
                   parent.addView(item, lp);
                   item.setOnClickListener(v -> {
@@ -4091,5 +4091,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-8.1
+          name: DESOSIRRI-IPTV-APK-8.3
           path: app/build/outputs/apk/debug/app-debug.apk
