@@ -1,5 +1,5 @@
 
-name: Build DESOSIRRI IPTV 8.3 - PRESENTACION MEJORADA
+name: Build DESOSIRRI IPTV 8.4 - PELICULAS Y SERIES MEJORADAS
 
 on:
   workflow_dispatch:
@@ -94,8 +94,8 @@ jobs:
                   applicationId 'com.desosirri.iptv'
                   minSdk 23
                   targetSdk 28
-                  versionCode 29
-                  versionName '8.3'
+                  versionCode 30
+                  versionName '8.4'
               }
           }
 
@@ -2603,22 +2603,22 @@ jobs:
                   poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
                   poster.setBackground(shape(0xff302541,8));
                   int posterHeight = getResources().getConfiguration().orientation
-                      == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? dp(150) : dp(194);
+                      == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? dp(170) : dp(210);
                   LinearLayout.LayoutParams imageLp =
                       new LinearLayout.LayoutParams(-1, posterHeight);
                   card.addView(poster,imageLp);
                   String url = posterUrl(item);
                   if (!url.isEmpty()) loadPoster(poster,url);
                   else poster.setImageResource(android.R.drawable.ic_menu_gallery);
-                  TextView name = label(item.optString("name","Contenido"),12);
+                  TextView name = label(item.optString("name","Contenido"),13);
                   name.setTypeface(null,1);
                   name.setMaxLines(2);
                   name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                  LinearLayout.LayoutParams nameLp = match(dp(42));
+                  LinearLayout.LayoutParams nameLp = match(dp(46));
                   nameLp.topMargin = dp(5);
                   card.addView(name,nameLp);
                   TextView action = label(
-                      currentSection.equals("series") ? "VER EPISODIOS" : "REPRODUCIR",10);
+                      currentSection.equals("series") ? "VER TEMPORADAS Y EPISODIOS" : "REPRODUCIR",10);
                   action.setTextColor(0xff55cfff);
                   card.addView(action);
                   card.setOnClickListener(v -> {
@@ -2903,8 +2903,8 @@ jobs:
                                   episodeRow.setOrientation(LinearLayout.HORIZONTAL);
                                   episodeRow.setGravity(Gravity.CENTER_VERTICAL);
                                   episodeRow.setPadding(dp(10), dp(8), dp(10), dp(8));
-                                  episodeRow.setBackground(outlined(PANEL, 0xff49366b, 10));
-                                  TextView episodeName = label("▶  " + episodeTitle, 12);
+                                  episodeRow.setBackground(outlined(0xff17243a, 0xff55cfff, 11));
+                                  TextView episodeName = label("▶  " + episodeTitle, 13);
                                   episodeName.setMaxLines(2);
                                   episodeRow.addView(episodeName, new LinearLayout.LayoutParams(0, -2, 1));
                                   TextView playLabel = label(language.equals("en") ? "PLAY" : "VER", 10);
@@ -4096,5 +4096,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-8.3
+          name: DESOSIRRI-IPTV-APK-8.4
           path: app/build/outputs/apk/debug/app-debug.apk
