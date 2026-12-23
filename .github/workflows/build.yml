@@ -2746,6 +2746,7 @@ jobs:
                   });
               }
               void displayMovieInfo(JSONObject item, JSONObject info, JSONObject movieData) {
+                  String id = item.optString("stream_id", item.optString("num", ""));
                   String movieName = item.optString("name", "Película");
                   LinearLayout content = new LinearLayout(this);
                   content.setOrientation(LinearLayout.VERTICAL);
