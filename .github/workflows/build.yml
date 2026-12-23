@@ -95,7 +95,7 @@ jobs:
                   minSdk 23
                   targetSdk 28
                   versionCode 34
-                  versionName '8.8'
+                  versionName '8.9'
               }
           }
 
@@ -658,7 +658,25 @@ jobs:
                   pp.bottomMargin = dp(35);
                   frame.addView(progress, pp);
                   setContentView(frame);
-                  handler.postDelayed(this::showLogin, 2500);
+                  handler.postDelayed(this::openLastSavedAccount, 2500);
+              }
+              void openLastSavedAccount() {
+                  JSONArray saved = playlists();
+                  if (saved.length() == 0) {
+                      showLogin();
+                      return;
+                  }
+                  try {
+                      JSONObject account = saved.getJSONObject(0);
+                      base = dec(account.getString("url"));
+                      user = dec(account.getString("name"));
+                      pass = dec(account.getString("pass"));
+                      loginFromSaved();
+                  } catch (Exception e) {
+                      showLogin();
+                      Toast.makeText(this, tr("No se pudo recuperar la cuenta guardada"),
+                          Toast.LENGTH_LONG).show();
+                  }
               }
               LinearLayout loginField(String symbol, EditText edit) {
                   LinearLayout row = new LinearLayout(this);
@@ -4076,21 +4094,13 @@ jobs:
                   try {
                       JSONArray old = playlists();
                       JSONArray next = new JSONArray();
-                      boolean replaced = false;
+                      next.put(makePlaylist(url,name,password));
                       for (int i=0; i<old.length(); i++) {
                           JSONObject o = old.getJSONObject(i);
                           if (dec(o.getString("name")).equals(name)
-                              && dec(o.getString("url")).equals(url)) {
-                              if (!replaced) {
-                                  next.put(makePlaylist(url,name,password));
-                                  replaced = true;
-                              }
-                          } else {
-                              next.put(o);
-                          }
+                              && dec(o.getString("url")).equals(url)) continue;
+                          next.put(o);
                       }
-                      if (!replaced)
-                          next.put(makePlaylist(url,name,password));
                       getPreferences(0).edit()
                           .putString("playlists",next.toString()).apply();
                   } catch (Exception ignored) {}
@@ -4168,13 +4178,17 @@ jobs:
                           vodStreams = toList(requestArray("get_vod_streams"));
                           seriesStreams = toList(requestArray("get_series"));
                           handler.post(() -> {
+                              savePlaylistQuietly(base, user, pass);
                               currentAccount = user;
                               showHome();
                           });
                       } catch (Exception e) {
-                          handler.post(() -> Toast.makeText(this,
-                              tr("No se pudo conectar: ") + e.getMessage(),
-                              Toast.LENGTH_LONG).show());
+                          handler.post(() -> {
+                              showLogin();
+                              Toast.makeText(this,
+                                  tr("No se pudo reconectar: ") + e.getMessage(),
+                                  Toast.LENGTH_LONG).show();
+                          });
                       }
                   });
               }
@@ -4244,5 +4258,5 @@ jobs:
       - name: Upload DESOSIRRI APK
         uses: actions/upload-artifact@v4
         with:
-          name: DESOSIRRI-IPTV-APK-8.7
+          name: DESOSIRRI-IPTV-APK-8.9
           path: app/build/outputs/apk/debug/app-debug.apk
