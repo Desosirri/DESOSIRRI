@@ -3186,18 +3186,37 @@ jobs:
         uEFDIzm5cqxyftf3Bgcv7/1/ltMUAXimBwA=
         DESOSIRRI_951_EOF
         bash /tmp/create-desosirri.sh
-    - name: Inspect resume progress implementation (temporary diagnostics)
+    - name: Limit continue watching to movies and episodes
       run: |
         python3 - <<'PY'
         from pathlib import Path
         p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
-        lines = p.read_text().splitlines()
-        ranges = [(1195,1225),(1435,1460),(3755,3905),(3990,4145)]
-        for start, end in ranges:
-            print(f"RESUME_RANGE:{start}-{end}")
-            for j in range(start-1, min(len(lines), end)):
-                print(f"RESUME:{j+1}: {lines[j]}")
-            print("---")
+        s = p.read_text()
+        old = '''    void savePlaybackProgress() {
+                if (player == null || currentPlaybackUrl == null || currentPlaybackUrl.isEmpty() || ((currentMoviePlayback || currentEpisodePlayback) && currentMovieCompleted)) return;'''
+        new = '''    void savePlaybackProgress() {
+                if ((!currentMoviePlayback && !currentEpisodePlayback) || player == null || currentPlaybackUrl == null || currentPlaybackUrl.isEmpty() || currentMovieCompleted) return;'''
+        if old not in s:
+            raise SystemExit("Could not safely locate savePlaybackProgress guard")
+        s = s.replace(old, new, 1)
+        old = '''        JSONArray history = watchHistory();
+                if (history.length() == 0) {'''
+        new = '''        JSONArray storedHistory = watchHistory();
+                JSONArray history = new JSONArray();
+                for (int i = 0; i < storedHistory.length(); i++) {
+                    JSONObject candidate = storedHistory.optJSONObject(i);
+                    if (candidate == null) continue;
+                    try {
+                        String candidateUrl = dec(candidate.optString("url_enc", ""));
+                        if (isMovieHistory(candidateUrl)) history.put(candidate);
+                    } catch (Exception ignored) {}
+                }
+                if (history.length() == 0) {'''
+        if old not in s:
+            raise SystemExit("Could not safely locate continue watching history list")
+        s = s.replace(old, new, 1)
+        p.write_text(s)
+        print("Continue watching now saves and displays only movies and episodes.")
         PY
     - name: Adapt Android 15 and update app version
       run: |
