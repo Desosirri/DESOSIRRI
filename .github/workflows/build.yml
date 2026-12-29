@@ -3381,6 +3381,23 @@ jobs:
             if any(x in line for x in ("void openLastSavedAccount(", "void showLogin(", "void showHome(")):
                 print("\\n".join(lines[i:i+35]))
         PY
+    - name: Inspect complete account persistence before implementation
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        import re
+        s=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java").read_text()
+        for m in re.finditer(r'(?m)^    (?:public |private |protected )?(?:void|boolean|String|JSONArray|JSONObject|Button|LinearLayout|TextView)\s+(\w+)\s*\(',s):
+            name=m.group(1)
+            if re.search(r'login|playlist|account|home',name,re.I):
+                start=m.start()
+                end=s.find('\n    }',m.end())
+                if end!=-1:
+                    body=s[start:end+6]
+                    if len(body)<14000:
+                        print("METHOD "+name)
+                        print(body.replace("\n","<NL>"))
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
