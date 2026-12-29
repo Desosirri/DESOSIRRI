@@ -3474,7 +3474,7 @@ jobs:
             return alias.isEmpty() ? dec(account.getString("name")) : alias;
         } catch (Exception e) { return ""; }
     }
-
+        
     void renamePlaylist(JSONObject account) {
         android.widget.EditText input = new android.widget.EditText(this);
         input.setSingleLine(true);
@@ -3507,7 +3507,7 @@ jobs:
                 showPlaylists();
             }).setNegativeButton(language.equals("en") ? "Cancel" : "Cancelar", (d,w) -> showPlaylists()).show();
     }
-
+        
     void showPlaylists() {''')
         once('names.add((isCurrentPlaylist(o) ? "● " : "○ ") + name + "\\n" + url);', 'names.add((isCurrentPlaylist(o) ? "● " : "○ ") + accountDisplayName(o) + "\\n" + url);')
         once('language.equals("en") ? "Connect" : "Conectar", language.equals("en") ? "Delete" : "Eliminar"', 'language.equals("en") ? "Connect" : "Conectar", language.equals("en") ? "Rename" : "Cambiar nombre", language.equals("en") ? "Delete" : "Eliminar"')
