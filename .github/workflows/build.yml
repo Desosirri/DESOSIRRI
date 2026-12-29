@@ -3308,7 +3308,7 @@ jobs:
         end = s.index("TextView seasonsTitle =", start)
         series = s[start:end]
         old = "new LinearLayout.LayoutParams(dp(156), dp(220))"
-        assert old in series
+        assert old in series or "new LinearLayout.LayoutParams(dp(180), dp(260))" in series, "Series poster layout not found"
         series = series.replace(old, "new LinearLayout.LayoutParams(dp(180), dp(260))", 1)
         series = series.replace("label(seriesName, 21)", "label(seriesName, 24)", 1)
         series = series.replace("details), 12)", "details), 14)", 1)
