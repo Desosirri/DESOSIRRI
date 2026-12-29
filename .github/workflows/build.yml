@@ -3186,6 +3186,25 @@ jobs:
         uEFDIzm5cqxyftf3Bgcv7/1/ltMUAXimBwA=
         DESOSIRRI_951_EOF
         bash /tmp/create-desosirri.sh
+    - name: Inspect playback lifecycle (temporary diagnostics)
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        lines = p.read_text().splitlines()
+        keys = ("setMediaItem(", "prepare();", "onPause(", "onStop(", "onDestroy(", "onResume(", "onStart(", "release()", "getCurrentPosition(", "getDuration(")
+        found = []
+        for i, line in enumerate(lines):
+            if any(k in line for k in keys):
+                found.append(i)
+        shown = set()
+        for i in found:
+            for j in range(max(0, i-4), min(len(lines), i+6)):
+                if j not in shown:
+                    print(f"MAINACTIVITY:{j+1}: {lines[j]}")
+                    shown.add(j)
+            print("---")
+        PY
     - name: Adapt Android 15 and update app version
       run: |
         python3 - <<'PY'
