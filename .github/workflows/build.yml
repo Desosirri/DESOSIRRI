@@ -1,4 +1,4 @@
-name: Build THE DESOSIRRI APK 9.6.6 - MULTIPLES CUENTAS IPTV
+name: Build THE DESOSIRRI APK 9.6.7 - MULTIPLES CUENTAS IPTV
 'on':
   workflow_dispatch: null
   push:
@@ -3186,6 +3186,46 @@ jobs:
         uEFDIzm5cqxyftf3Bgcv7/1/ltMUAXimBwA=
         DESOSIRRI_951_EOF
         bash /tmp/create-desosirri.sh
+    - name: Adapt Android 15 and update app version
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        import re
+        gradle = Path("app/build.gradle")
+        text = gradle.read_text()
+        text, n = re.subn(r"targetSdk\\s+28\\b", "targetSdk 35", text)
+        assert n == 1, "Expected exactly one targetSdk 28"
+        text = re.sub(r"versionName\\s+['\"]9\\.6\\.6['\"]", "versionName '9.6.7'", text)
+        text = re.sub(r"versionCode\\s+47\\b", "versionCode 48", text)
+        gradle.write_text(text)
+        java = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        source = java.read_text()
+        pattern = r"setContentView\\(([^;]+)\\);"
+        matches = re.findall(pattern, source)
+        assert matches, "No setContentView calls found"
+        source = re.sub(pattern, r"setContentView(\\1); applySystemInsets();", source)
+        method = """
+            private void applySystemInsets() {
+                android.view.View root = findViewById(android.R.id.content);
+                android.view.View child = root instanceof android.view.ViewGroup && ((android.view.ViewGroup) root).getChildCount() > 0 ? ((android.view.ViewGroup) root).getChildAt(0) : root;
+                if (child == null) return;
+                final int left = child.getPaddingLeft(), top = child.getPaddingTop(), right = child.getPaddingRight(), bottom = child.getPaddingBottom();
+                child.setOnApplyWindowInsetsListener((v, insets) -> {
+                    if (android.os.Build.VERSION.SDK_INT >= 30) {
+                        android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                        v.setPadding(left + bars.left, top + bars.top, right + bars.right, bottom + bars.bottom);
+                    } else {
+                        v.setPadding(left + insets.getSystemWindowInsetLeft(), top + insets.getSystemWindowInsetTop(), right + insets.getSystemWindowInsetRight(), bottom + insets.getSystemWindowInsetBottom());
+                    }
+                    return insets;
+                });
+                child.requestApplyInsets();
+            }
+        """
+        pos = source.lastIndexOf("}")
+        source = source[:pos] + method + source[pos:]
+        java.write_text(source)
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
@@ -3197,5 +3237,5 @@ jobs:
     - name: Upload DESOSIRRI APK
       uses: actions/upload-artifact@v4
       with:
-        name: THE-DESOSIRRI-APK-9.6.6
+        name: THE-DESOSIRRI-APK-9.6.7
         path: app/build/outputs/apk/debug/app-debug.apk
