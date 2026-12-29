@@ -3483,7 +3483,7 @@ jobs:
         return label;
         }
         
-        String accountDisplayName(JSONObject account) {""")
+        String accountDisplayName(JSONObject account) {)
         try {
             String alias = account.has("alias") ? dec(account.getString("alias")).trim() : "";
             return alias.isEmpty() ? dec(account.getString("name")) : alias;
@@ -3523,7 +3523,7 @@ jobs:
             }).setNegativeButton(language.equals("en") ? "Cancel" : "Cancelar", (d,w) -> showPlaylists()).show();
         }
         
-        void showPlaylists() {''')
+        void showPlaylists() {""")
         once('names.add((isCurrentPlaylist(o) ? "● " : "○ ") + name + "\\n" + url);', 'names.add((isCurrentPlaylist(o) ? "● " : "○ ") + accountDisplayName(o) + "\\n" + url);')
         once('language.equals("en") ? "Connect" : "Conectar", language.equals("en") ? "Delete" : "Eliminar"', 'language.equals("en") ? "Connect" : "Conectar", language.equals("en") ? "Rename" : "Cambiar nombre", language.equals("en") ? "Delete" : "Eliminar"')
         import re
