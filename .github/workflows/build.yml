@@ -3434,7 +3434,7 @@ jobs:
         s=p.read_text()
         old='language.equals("en") ? "Change account" : "Cambiar cuenta"'
         assert s.count(old)==1, "Account button not found"
-        s=s.replace(old,'language.equals("en") ? "Manage / add accounts" : "Cambiar / agregar cuentas"')
+        s=s.replace(old,'activeAccountButtonLabel()')
         marker='.setMessage(language.equals("en") ? "Remove this saved account?" : "¿Eliminar esta cuenta guardada?")'
         pos=s.find(marker)
         assert pos>=0, "Delete confirmation not found"
@@ -3468,7 +3468,22 @@ jobs:
                     if (o.has("alias")) fresh.put("alias", o.getString("alias"));
                     continue;
                 }''')
-        once('    void showPlaylists() {', '''    String accountDisplayName(JSONObject account) {
+        once('    void showPlaylists() {', '''    String activeAccountButtonLabel() {
+        String label = language.equals("en") ? "Manage / add accounts" : "Cambiar / agregar cuentas";
+        try {
+            JSONArray accounts = playlists();
+            for (int i = 0; i < accounts.length(); i++) {
+                JSONObject account = accounts.optJSONObject(i);
+                if (account != null && isCurrentPlaylist(account)) {
+                    String name = accountDisplayName(account);
+                    if (!name.isEmpty()) return (language.equals("en") ? "Account: " : "Cuenta: ") + name;
+                }
+            }
+        } catch (Exception ignored) {}
+        return label;
+        }
+        
+        String accountDisplayName(JSONObject account) {''')
         try {
             String alias = account.has("alias") ? dec(account.getString("alias")).trim() : "";
             return alias.isEmpty() ? dec(account.getString("name")) : alias;
