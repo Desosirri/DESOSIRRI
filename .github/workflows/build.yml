@@ -3371,6 +3371,16 @@ jobs:
             if re.search(r'\b(?:void|boolean|String|JSONArray|JSONObject)\s+\w*(?:account|login|credential)\w*\s*\(', t, re.I):
                 print(t[:240])
         PY
+    - name: Inspect saved login and home entry points
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        lines=p.read_text().splitlines()
+        for i,line in enumerate(lines):
+            if any(x in line for x in ("void openLastSavedAccount(", "void showLogin(", "void showHome(")):
+                print("\\n".join(lines[i:i+35]))
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
