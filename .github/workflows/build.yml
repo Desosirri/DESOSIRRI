@@ -3468,7 +3468,7 @@ jobs:
                     if (o.has("alias")) fresh.put("alias", o.getString("alias"));
                     continue;
                 }''')
-        once('    void showPlaylists() {', '''    String activeAccountButtonLabel() {
+        once('    void showPlaylists() {', """    String activeAccountButtonLabel() {
         String label = language.equals("en") ? "Manage / add accounts" : "Cambiar / agregar cuentas";
         try {
             JSONArray accounts = playlists();
@@ -3483,7 +3483,7 @@ jobs:
         return label;
         }
         
-        String accountDisplayName(JSONObject account) {''')
+        String accountDisplayName(JSONObject account) {""")
         try {
             String alias = account.has("alias") ? dec(account.getString("alias")).trim() : "";
             return alias.isEmpty() ? dec(account.getString("name")) : alias;
