@@ -3398,6 +3398,19 @@ jobs:
                         print("METHOD "+name)
                         print(body.replace("\n","<NL>"))
         PY
+    - name: Inspect account selector implementation
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        import re
+        s=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java").read_text()
+        for name in ("showPlaylists","savePlaylistQuietly","loginFromSaved"):
+            m=re.search(r'(?m)^    (?:public |private |protected )?(?:void|boolean|String|JSONArray|JSONObject)\s+'+name+r'\s*\(',s)
+            if m:
+                end=s.find('\n    }',m.end())
+                print("METHOD "+name)
+                print(s[m.start():end+6].replace("\n","<NL>"))
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
