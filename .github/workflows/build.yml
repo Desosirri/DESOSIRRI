@@ -3411,6 +3411,20 @@ jobs:
                 print("METHOD "+name)
                 print(s[m.start():end+6].replace("\n","<NL>"))
         PY
+    - name: Inspect multi-account methods
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        lines=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java").read_text().splitlines()
+        for name in ("showPlaylists", "savePlaylistQuietly", "loginFromSaved", "showLogin", "showHome"):
+            for i,line in enumerate(lines):
+                if name+"(" in line and line.strip().endswith("{"):
+                    print("METHOD "+name)
+                    for row in lines[i:i+120]:
+                        print(row)
+                        if row == "    }": break
+                    break
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
