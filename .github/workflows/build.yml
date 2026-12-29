@@ -1,4 +1,4 @@
-name: Build THE DESOSIRRI APK 9.6.8 - MULTIPLES CUENTAS IPTV
+name: Build THE DESOSIRRI APK 9.6.9 - MULTIPLES CUENTAS IPTV
 'on':
   workflow_dispatch: null
   push:
@@ -3250,6 +3250,42 @@ jobs:
         s = s.replace(old, new, 1)
         p.write_text(s)
         PY
+    - name: Refine movie and series detail cards
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s = p.read_text()
+        start = s.index("void displayMovieInfo(")
+        end = s.index("void showSeriesInfo(", start)
+        movie = s[start:end]
+        old = "new LinearLayout.LayoutParams(dp(150),dp(218))"
+        assert old in movie
+        movie = movie.replace(old, "new LinearLayout.LayoutParams(dp(180),dp(260))", 1)
+        movie = movie.replace("label(movieName,20)", "label(movieName,24)", 1)
+        movie = movie.replace("details),12)", "details),14)", 1)
+        movie = movie.replace("label(plot,14)", "label(plot,16)", 1)
+        movie = movie.replace('dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(0xff55cfff);', 'dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(0xff55cfff);\n        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextSize(16);', 1)
+        s = s[:start] + movie + s[end:]
+        start = s.index("void displaySeriesInfo(")
+        end = s.index("TextView seasonsTitle =", start)
+        series = s[start:end]
+        old = "new LinearLayout.LayoutParams(dp(156), dp(220))"
+        assert old in series
+        series = series.replace(old, "new LinearLayout.LayoutParams(dp(180), dp(260))", 1)
+        series = series.replace("label(seriesName, 21)", "label(seriesName, 24)", 1)
+        series = series.replace("details), 12)", "details), 14)", 1)
+        series = series.replace("label(plot, 13)", "label(plot, 16)", 1)
+        s = s[:start] + series + s[end:]
+        p.write_text(s)
+        gradle = Path("app/build.gradle")
+        g = gradle.read_text()
+        assert "versionName '9.6.8'" in g
+        assert "versionCode 49" in g
+        g = g.replace("versionName '9.6.8'", "versionName '9.6.9'")
+        g = g.replace("versionCode 49", "versionCode 50")
+        gradle.write_text(g)
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
@@ -3261,5 +3297,5 @@ jobs:
     - name: Upload DESOSIRRI APK
       uses: actions/upload-artifact@v4
       with:
-        name: THE-DESOSIRRI-APK-9.6.8
+        name: THE-DESOSIRRI-APK-9.6.9
         path: app/build/outputs/apk/debug/app-debug.apk
