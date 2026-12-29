@@ -1,4 +1,4 @@
-name: Build THE DESOSIRRI APK 9.6.9 - MULTIPLES CUENTAS IPTV
+name: Build THE DESOSIRRI APK 9.7.0 - MULTIPLES CUENTAS IPTV
 'on':
   workflow_dispatch: null
   push:
@@ -3282,9 +3282,46 @@ jobs:
         g = gradle.read_text()
         assert "versionName '9.6.8'" in g
         assert "versionCode 49" in g
-        g = g.replace("versionName '9.6.8'", "versionName '9.6.9'")
+        g = g.replace("versionName '9.6.8'", "versionName '9.7.0'")
         g = g.replace("versionCode 49", "versionCode 50")
         gradle.write_text(g)
+        PY
+    - name: Order series seasons and episodes
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s = p.read_text()
+        old = "final JSONObject finalSeasons = seasons;"
+        assert s.count(old) == 1
+        new = """java.util.ArrayList<String> seasonKeys = new java.util.ArrayList<>();
+        java.util.Iterator<String> seasonIterator = seasons.keys();
+        while (seasonIterator.hasNext()) seasonKeys.add(seasonIterator.next());
+        java.util.Collections.sort(seasonKeys, (a, b) -> {
+            try { return Integer.compare(Integer.parseInt(a), Integer.parseInt(b)); }
+            catch (NumberFormatException e) { return a.compareTo(b); }
+        });
+        JSONObject orderedSeasons = new JSONObject();
+        for (String key : seasonKeys) {
+            JSONArray episodes = seasons.optJSONArray(key);
+            if (episodes == null) continue;
+            java.util.ArrayList<JSONObject> sortedEpisodes = new java.util.ArrayList<>();
+            for (int i = 0; i < episodes.length(); i++) {
+                JSONObject episode = episodes.optJSONObject(i);
+                if (episode != null) sortedEpisodes.add(episode);
+            }
+            java.util.Collections.sort(sortedEpisodes, (a, b) -> Integer.compare(a.optInt("episode_num", 0), b.optInt("episode_num", 0)));
+            JSONArray orderedEpisodes = new JSONArray();
+            for (JSONObject episode : sortedEpisodes) orderedEpisodes.put(episode);
+            orderedSeasons.put(key, orderedEpisodes);
+        }
+        final JSONObject finalSeasons = orderedSeasons;"""
+        s = s.replace(old, new)
+        p.write_text(s)
+        g = Path("app/build.gradle")
+        t = g.read_text()
+        assert "versionName '9.7.0'" in t and "versionCode 50" in t
+        g.write_text(t.replace("versionName '9.6.9'", "versionName '9.7.0'").replace("versionCode 50", "versionCode 51"))
         PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
@@ -3297,5 +3334,5 @@ jobs:
     - name: Upload DESOSIRRI APK
       uses: actions/upload-artifact@v4
       with:
-        name: THE-DESOSIRRI-APK-9.6.9
+        name: THE-DESOSIRRI-APK-9.7.0
         path: app/build/outputs/apk/debug/app-debug.apk
