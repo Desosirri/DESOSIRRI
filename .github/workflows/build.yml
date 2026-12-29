@@ -3192,14 +3192,11 @@ jobs:
         from pathlib import Path
         p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
         lines = p.read_text().splitlines()
-        keys = ("savePlaybackProgress", "scheduleMovieProgress", "pendingResumePositionMs", "currentMoviePlayback", "currentEpisodePlayback", "moviePlayback", "Continuar viendo", "Continue watching", "resumePlayback", "loadPlaybackProgress", "progress")
-        hits = [i for i, line in enumerate(lines) if any(k.lower() in line.lower() for k in keys)]
-        shown = set()
-        for i in hits:
-            for j in range(max(0, i-5), min(len(lines), i+12)):
-                if j not in shown:
-                    print(f"RESUME:{j+1}: {lines[j]}")
-                    shown.add(j)
+        ranges = [(1195,1225),(1435,1460),(3755,3905),(3990,4145)]
+        for start, end in ranges:
+            print(f"RESUME_RANGE:{start}-{end}")
+            for j in range(start-1, min(len(lines), end)):
+                print(f"RESUME:{j+1}: {lines[j]}")
             print("---")
         PY
     - name: Adapt Android 15 and update app version
