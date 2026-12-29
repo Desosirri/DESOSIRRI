@@ -3190,30 +3190,33 @@ jobs:
       run: |
         python3 - <<'PY'
         from pathlib import Path
-        import re
         p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
-        s = p.read_text()
-        guard = re.compile(r'(?m)^(\\s*)if \\(player == null \\|\\| currentPlaybackUrl == null \\|\\| currentPlaybackUrl\\.isEmpty\\(\\) \\|\\| \\(!\\(currentMoviePlayback \\|\\| currentEpisodePlayback\\) \\&\\& currentMovieCompleted\\)\\) return;$')
-        replacement = r'\\1if ((!currentMoviePlayback && !currentEpisodePlayback) || player == null || currentPlaybackUrl == null || currentPlaybackUrl.isEmpty() || currentMovieCompleted) return;'
-        s, n = guard.subn(replacement, s, count=1)
-        if n != 1:
-            raise SystemExit("Could not safely locate savePlaybackProgress guard (found %d)" % n)
-        history = re.compile(r'(?m)^(\\s*)JSONArray history = watchHistory\\(\\);\\n\\1if \\(history\\.length\\(\\) == 0\\) \\{')
-        history_replacement = '''\\1JSONArray storedHistory = watchHistory();
-        \\1JSONArray history = new JSONArray();
-        \\1for (int i = 0; i < storedHistory.length(); i++) {
-        \\1    JSONObject candidate = storedHistory.optJSONObject(i);
-        \\1    if (candidate == null) continue;
-        \\1    try {
-        \\1        String candidateUrl = dec(candidate.optString("url_enc", ""));
-        \\1        if (isMovieHistory(candidateUrl)) history.put(candidate);
-        \\1    } catch (Exception ignored) {}
-        \\1}
-        \\1if (history.length() == 0) {'''
-        s, n = history.subn(history_replacement, s, count=1)
-        if n != 1:
-            raise SystemExit("Could not safely locate continue watching history list (found %d)" % n)
-        p.write_text(s)
+        lines = p.read_text().splitlines()
+        guard_matches = [i for i, line in enumerate(lines) if "if (player == null || currentPlaybackUrl == null || currentPlaybackUrl.isEmpty()" in line and "currentMovieCompleted" in line]
+        if len(guard_matches) != 1:
+            raise SystemExit("Could not safely locate savePlaybackProgress guard (found %d)" % len(guard_matches))
+        i = guard_matches[0]
+        indent = lines[i][:len(lines[i]) - len(lines[i].lstrip())]
+        lines[i] = indent + "if ((!currentMoviePlayback && !currentEpisodePlayback) || player == null || currentPlaybackUrl == null || currentPlaybackUrl.isEmpty() || currentMovieCompleted) return;"
+        history_matches = [i for i, line in enumerate(lines) if line.strip() == "JSONArray history = watchHistory();" and i + 1 < len(lines) and "if (history.length() == 0)" in lines[i + 1]]
+        if len(history_matches) != 1:
+            raise SystemExit("Could not safely locate continue watching history list (found %d)" % len(history_matches))
+        i = history_matches[0]
+        indent = lines[i][:len(lines[i]) - len(lines[i].lstrip())]
+        replacement = [
+            indent + "JSONArray storedHistory = watchHistory();",
+            indent + "JSONArray history = new JSONArray();",
+            indent + "for (int i = 0; i < storedHistory.length(); i++) {",
+            indent + "    JSONObject candidate = storedHistory.optJSONObject(i);",
+            indent + "    if (candidate == null) continue;",
+            indent + "    try {",
+            indent + '        String candidateUrl = dec(candidate.optString("url_enc", ""));',
+            indent + "        if (isMovieHistory(candidateUrl)) history.put(candidate);",
+            indent + "    } catch (Exception ignored) {}",
+            indent + "}",
+        ]
+        lines[i:i + 1] = replacement
+        p.write_text("\n".join(lines) + "\n")
         print("Continue watching now saves and displays only movies and episodes.")
         PY
     - name: Adapt Android 15 and update app version
