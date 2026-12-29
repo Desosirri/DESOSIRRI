@@ -3198,9 +3198,13 @@ jobs:
         i = guard_matches[0]
         indent = lines[i][:len(lines[i]) - len(lines[i].lstrip())]
         lines[i] = indent + "if ((!currentMoviePlayback && !currentEpisodePlayback) || player == null || currentPlaybackUrl == null || currentPlaybackUrl.isEmpty() || currentMovieCompleted) return;"
-        history_matches = [i for i, line in enumerate(lines) if line.strip() == "JSONArray history = watchHistory();" and i + 1 < len(lines) and "if (history.length() == 0)" in lines[i + 1]]
-        if len(history_matches) != 1:
-            raise SystemExit("Could not safely locate continue watching history list (found %d)" % len(history_matches))
+        method_matches = [i for i, line in enumerate(lines) if "void showContinueWatching()" in line]
+        if len(method_matches) != 1:
+            raise SystemExit("Could not safely locate showContinueWatching method (found %d)" % len(method_matches))
+        method_start = method_matches[0]
+        history_matches = [i for i, line in enumerate(lines) if i > method_start and line.strip() == "JSONArray history = watchHistory();" and i + 1 < len(lines) and "if (history.length() == 0)" in lines[i + 1]]
+        if not history_matches:
+            raise SystemExit("Could not safely locate continue watching history list (found 0)")
         i = history_matches[0]
         indent = lines[i][:len(lines[i]) - len(lines[i].lstrip())]
         replacement = [
