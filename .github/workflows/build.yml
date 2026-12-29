@@ -3360,6 +3360,17 @@ jobs:
         assert "versionName '9.7.0'" in t and "versionCode 50" in t
         g.write_text(t.replace("versionName '9.6.9'", "versionName '9.7.0'").replace("versionCode 50", "versionCode 51"))
         PY
+    - name: Inspect account integration for next update
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        import re
+        s = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java").read_text()
+        for line in s.splitlines():
+            t = line.strip()
+            if re.search(r'\b(?:void|boolean|String|JSONArray|JSONObject)\s+\w*(?:account|login|credential)\w*\s*\(', t, re.I):
+                print(t[:240])
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
