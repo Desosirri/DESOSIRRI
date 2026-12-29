@@ -3451,6 +3451,73 @@ jobs:
         s=s[:before]+guard+s[before:]
         p.write_text(s)
         PY
+    - name: Add custom account display names
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s=p.read_text()
+        def once(old,new):
+            global s
+            n=s.count(old)
+            if n!=1: raise SystemExit("Expected one match, found "+str(n)+": "+old[:100])
+            s=s.replace(old,new,1)
+        once('next.put(makePlaylist(url,name,password));', '''JSONObject fresh = makePlaylist(url,name,password);
+            next.put(fresh);''')
+        once('&& dec(o.getString("url")).equals(url)) continue;', '''&& dec(o.getString("url")).equals(url)) {
+                    if (o.has("alias")) fresh.put("alias", o.getString("alias"));
+                    continue;
+                }''')
+        once('    void showPlaylists() {', '''    String accountDisplayName(JSONObject account) {
+        try {
+            String alias = account.has("alias") ? dec(account.getString("alias")).trim() : "";
+            return alias.isEmpty() ? dec(account.getString("name")) : alias;
+        } catch (Exception e) { return ""; }
+    }
+
+    void renamePlaylist(JSONObject account) {
+        android.widget.EditText input = new android.widget.EditText(this);
+        input.setSingleLine(true);
+        input.setHint(language.equals("en") ? "Account name" : "Nombre de la cuenta");
+        input.setText(accountDisplayName(account));
+        new AlertDialog.Builder(this)
+            .setTitle(language.equals("en") ? "Rename account" : "Cambiar nombre de cuenta")
+            .setView(input)
+            .setPositiveButton(language.equals("en") ? "Save" : "Guardar", (d,w) -> {
+                String alias = input.getText().toString().trim();
+                if (alias.isEmpty()) {
+                    Toast.makeText(this, language.equals("en") ? "Enter an account name" : "Escribe un nombre para la cuenta", Toast.LENGTH_LONG).show();
+                    showPlaylists();
+                    return;
+                }
+                try {
+                    JSONArray saved = playlists();
+                    for (int i=0; i<saved.length(); i++) {
+                        JSONObject o = saved.getJSONObject(i);
+                        if (dec(o.getString("name")).equals(dec(account.getString("name")))
+                                && dec(o.getString("url")).equals(dec(account.getString("url")))) {
+                            o.put("alias", enc(alias));
+                            break;
+                        }
+                    }
+                    getPreferences(0).edit().putString("playlists", saved.toString()).apply();
+                } catch (Exception e) {
+                    Toast.makeText(this, language.equals("en") ? "Could not rename account" : "No se pudo cambiar el nombre", Toast.LENGTH_LONG).show();
+                }
+                showPlaylists();
+            }).setNegativeButton(language.equals("en") ? "Cancel" : "Cancelar", (d,w) -> showPlaylists()).show();
+    }
+
+    void showPlaylists() {''')
+        once('names.add((isCurrentPlaylist(o) ? "● " : "○ ") + name + "\\n" + url);', 'names.add((isCurrentPlaylist(o) ? "● " : "○ ") + accountDisplayName(o) + "\\n" + url);')
+        once('language.equals("en") ? "Connect" : "Conectar", language.equals("en") ? "Delete" : "Eliminar"', 'language.equals("en") ? "Connect" : "Conectar", language.equals("en") ? "Rename" : "Cambiar nombre", language.equals("en") ? "Delete" : "Eliminar"')
+        once('''                        } else {
+                            if (isCurrentPlaylist(account))''', '''                        } else if (choice == 1) {
+                            renamePlaylist(account);
+                        } else {
+                            if (isCurrentPlaylist(account))''')
+        p.write_text(s)
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
