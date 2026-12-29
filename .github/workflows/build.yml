@@ -3193,14 +3193,14 @@ jobs:
         p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
         s = p.read_text()
         old = '''    void savePlaybackProgress() {
-                if (player == null || currentPlaybackUrl == null || currentPlaybackUrl.isEmpty() || ((currentMoviePlayback || currentEpisodePlayback) && currentMovieCompleted)) return;'''
+        if (player == null || currentPlaybackUrl == null || currentPlaybackUrl.isEmpty() || ((currentMoviePlayback || currentEpisodePlayback) && currentMovieCompleted)) return;'''
         new = '''    void savePlaybackProgress() {
-                if ((!currentMoviePlayback && !currentEpisodePlayback) || player == null || currentPlaybackUrl == null || currentPlaybackUrl.isEmpty() || currentMovieCompleted) return;'''
+        if ((!currentMoviePlayback && !currentEpisodePlayback) || player == null || currentPlaybackUrl == null || currentPlaybackUrl.isEmpty() || currentMovieCompleted) return;'''
         if old not in s:
             raise SystemExit("Could not safely locate savePlaybackProgress guard")
         s = s.replace(old, new, 1)
         old = '''        JSONArray history = watchHistory();
-                if (history.length() == 0) {'''
+        if (history.length() == 0) {'''
         new = '''        JSONArray storedHistory = watchHistory();
                 JSONArray history = new JSONArray();
                 for (int i = 0; i < storedHistory.length(); i++) {
