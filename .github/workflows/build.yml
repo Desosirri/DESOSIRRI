@@ -3193,17 +3193,17 @@ jobs:
         import re
         gradle = Path("app/build.gradle")
         text = gradle.read_text()
-        text, n = re.subn(r"targetSdk\\s+28\\b", "targetSdk 35", text)
+        text, n = re.subn(r"targetSdk\s+28\b", "targetSdk 35", text)
         assert n == 1, "Expected exactly one targetSdk 28"
-        text = re.sub(r"versionName\\s+['\"]9\\.6\\.6['\"]", "versionName '9.6.7'", text)
-        text = re.sub(r"versionCode\\s+47\\b", "versionCode 48", text)
+        text = re.sub(r"versionName\s+['\"]9\.6\.6['\"]", "versionName '9.6.7'", text)
+        text = re.sub(r"versionCode\s+47\b", "versionCode 48", text)
         gradle.write_text(text)
         java = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
         source = java.read_text()
-        pattern = r"setContentView\\(([^;]+)\\);"
+        pattern = r"setContentView\(([^;]+)\);"
         matches = re.findall(pattern, source)
         assert matches, "No setContentView calls found"
-        source = re.sub(pattern, r"setContentView(\\1); applySystemInsets();", source)
+        source = re.sub(pattern, r"setContentView(\1); applySystemInsets();", source)
         method = """
             private void applySystemInsets() {
                 android.view.View root = findViewById(android.R.id.content);
