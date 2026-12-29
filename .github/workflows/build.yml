@@ -1,4 +1,4 @@
-name: Build THE DESOSIRRI APK 9.7.0 - MULTIPLES CUENTAS IPTV
+name: Build THE DESOSIRRI APK 9.7.1 - CAMBIO RAPIDO DE CUENTAS
 'on':
   workflow_dispatch: null
   push:
@@ -3532,6 +3532,56 @@ jobs:
         if n!=1: raise SystemExit("Account choice block not found")
         p.write_text(s)
         PY
+    - name: Enable one-tap account switching
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s=p.read_text()
+        old="    void showPlaylists() {"
+        assert s.count(old)==1, "Account menu not found"
+        new="""    void showPlaylists() {
+        JSONArray saved = playlists();
+        ArrayList<JSONObject> entries = new ArrayList<>();
+        ArrayList<String> names = new ArrayList<>();
+        for (int i=0; i<saved.length(); i++) {
+            JSONObject account = saved.optJSONObject(i);
+            if (account == null) continue;
+            try {
+                String url = dec(account.getString("url"));
+                entries.add(account);
+                names.add((isCurrentPlaylist(account) ? "● " : "○ ") + accountDisplayName(account) + "\\n" + url);
+            } catch (Exception ignored) {}
+        }
+        names.add(language.equals("en") ? "＋ Add an account" : "＋ Añadir una cuenta");
+        new AlertDialog.Builder(this)
+            .setTitle(language.equals("en") ? "Switch account" : "Cambiar cuenta")
+            .setItems(names.toArray(new String[0]), (dialog, which) -> {
+                if (which == entries.size()) { showLogin(); return; }
+                JSONObject account = entries.get(which);
+                if (isCurrentPlaylist(account)) { showHome(); return; }
+                try {
+                    String oldBase = base, oldUser = user, oldPass = pass;
+                    base = dec(account.getString("url"));
+                    user = dec(account.getString("name"));
+                    pass = dec(account.getString("pass"));
+                    loginFromSaved(oldBase, oldUser, oldPass);
+                } catch (Exception e) {
+                    Toast.makeText(this, language.equals("en") ? "Could not open account" : "No se pudo abrir la cuenta", Toast.LENGTH_LONG).show();
+                }
+            })
+            .setNeutralButton(language.equals("en") ? "Manage accounts" : "Administrar cuentas", (d,w) -> showPlaylistsManage())
+            .setNegativeButton(tr("Cerrar"), null).show();
+    }
+
+    void showPlaylistsManage() {"""
+        s=s.replace(old,new,1)
+        p.write_text(s)
+        g=Path("app/build.gradle")
+        t=g.read_text()
+        assert "versionName '9.7.0'" in t and "versionCode 51" in t, "Unexpected version"
+        g.write_text(t.replace("versionName '9.7.0'", "versionName '9.7.1'").replace("versionCode 51", "versionCode 52"))
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
@@ -3543,5 +3593,5 @@ jobs:
     - name: Upload DESOSIRRI APK
       uses: actions/upload-artifact@v4
       with:
-        name: THE-DESOSIRRI-APK-9.7.0
+        name: THE-DESOSIRRI-APK-9.7.1
         path: app/build/outputs/apk/debug/app-debug.apk
