@@ -3511,11 +3511,10 @@ jobs:
         void showPlaylists() {''')
         once('names.add((isCurrentPlaylist(o) ? "● " : "○ ") + name + "\\n" + url);', 'names.add((isCurrentPlaylist(o) ? "● " : "○ ") + accountDisplayName(o) + "\\n" + url);')
         once('language.equals("en") ? "Connect" : "Conectar", language.equals("en") ? "Delete" : "Eliminar"', 'language.equals("en") ? "Connect" : "Conectar", language.equals("en") ? "Rename" : "Cambiar nombre", language.equals("en") ? "Delete" : "Eliminar"')
-        once('''                        } else {
-                            if (isCurrentPlaylist(account))''', '''                        } else if (choice == 1) {
-                            renamePlaylist(account);
-                        } else {
-                            if (isCurrentPlaylist(account))''')
+        import re
+        pattern=r'(\} else \{)(\s*)(if \(isCurrentPlaylist\(account\)\))'
+        s,n=re.subn(pattern,lambda m:'} else if (choice == 1) {'+m[2]+'renamePlaylist(account);'+m[2]+'} else {'+m[2]+m[3],s,count=1)
+        if n!=1: raise SystemExit("Account choice block not found")
         p.write_text(s)
         PY
     - name: Build APK
