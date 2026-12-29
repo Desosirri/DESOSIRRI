@@ -3429,25 +3429,26 @@ jobs:
       run: |
         python3 - <<'PY'
         from pathlib import Path
+        import re
         p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
         s=p.read_text()
         old='language.equals("en") ? "Change account" : "Cambiar cuenta"'
-        new='language.equals("en") ? "Manage / add accounts" : "Cambiar / agregar cuentas"'
-        assert s.count(old)==1
-        s=s.replace(old,new)
-        old='''                        } else {
-                            new AlertDialog.Builder(this)
-                                .setMessage(language.equals("en") ? "Remove this saved account?" : "¿Eliminar esta cuenta guardada?")'''
-        new='''                        } else {
-                            if (isCurrentPlaylist(account)) {
+        assert s.count(old)==1, "Account button not found"
+        s=s.replace(old,'language.equals("en") ? "Manage / add accounts" : "Cambiar / agregar cuentas"')
+        marker='.setMessage(language.equals("en") ? "Remove this saved account?" : "¿Eliminar esta cuenta guardada?")'
+        pos=s.find(marker)
+        assert pos>=0, "Delete confirmation not found"
+        prefix=''' .setMessage(language.equals("en") ? "Remove this saved account?" : "¿Eliminar esta cuenta guardada?")'''
+        # Insert guard before creating the confirmation dialog.
+        before=s.rfind('new AlertDialog.Builder(this)',0,pos)
+        assert before>=0
+        guard='''if (isCurrentPlaylist(account)) {
                                 Toast.makeText(this, language.equals("en") ? "Switch to another account before deleting this one." : "Cambia a otra cuenta antes de eliminar la cuenta activa.", Toast.LENGTH_LONG).show();
                                 showPlaylists();
                                 return;
                             }
-                            new AlertDialog.Builder(this)
-                                .setMessage(language.equals("en") ? "Remove this saved account?" : "¿Eliminar esta cuenta guardada?")'''
-        assert s.count(old)==1
-        s=s.replace(old,new)
+                            '''
+        s=s[:before]+guard+s[before:]
         p.write_text(s)
         PY
     - name: Build APK
