@@ -3222,7 +3222,7 @@ jobs:
                 child.requestApplyInsets();
             }
         """
-        pos = source.lastIndexOf("}")
+        pos = source.rfind("}")
         source = source[:pos] + method + source[pos:]
         java.write_text(source)
         PY
