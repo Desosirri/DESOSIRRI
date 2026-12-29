@@ -1,4 +1,4 @@
-name: Build THE DESOSIRRI APK 9.6.7 - MULTIPLES CUENTAS IPTV
+name: Build THE DESOSIRRI APK 9.6.8 - MULTIPLES CUENTAS IPTV
 'on':
   workflow_dispatch: null
   push:
@@ -3195,7 +3195,7 @@ jobs:
         text = gradle.read_text()
         text, n = re.subn(r"targetSdk\s+28\b", "targetSdk 35", text)
         assert n == 1, "Expected exactly one targetSdk 28"
-        text = re.sub(r"versionName\s+['\"]9\.6\.6['\"]", "versionName '9.6.7'", text)
+        text = re.sub(r"versionName\s+['\"]9\.6\.6['\"]", "versionName '9.6.8'", text)
         text = re.sub(r"versionCode\s+47\b", "versionCode 48", text)
         gradle.write_text(text)
         java = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
@@ -3226,6 +3226,30 @@ jobs:
         source = source[:pos] + method + source[pos:]
         java.write_text(source)
         PY
+    - name: Improve movie and series category menu
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s = p.read_text()
+        old = 'for (JSONObject category : categories) {'
+        assert old in s, "Provider category loop not found"
+        s = s.replace(old, 'ArrayList<JSONObject> orderedCategories = new ArrayList<>(categories);\n        orderedCategories.sort((a, b) -> normalized(a.optString("category_name", "")).compareTo(normalized(b.optString("category_name", ""))));\n        for (JSONObject category : orderedCategories) {', 1)
+        old = 'TextView item = label(name, 12);'
+        assert old in s, "Category row not found"
+        new = '''String displayName = name;
+        if (!currentSection.equals("live") && !id.isEmpty() && !id.startsWith("genre:") && !id.startsWith("seriesgenre:")) {
+            int total = 0;
+            for (JSONObject entry : currentItems()) {
+                if (blockAdultContent && isAdultContent(entry)) continue;
+                if (id.equals(entry.optString("category_id", ""))) total++;
+            }
+            displayName = name + "  (" + total + ")";
+        }
+        TextView item = label(displayName, 12);'''
+        s = s.replace(old, new, 1)
+        p.write_text(s)
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
@@ -3237,5 +3261,5 @@ jobs:
     - name: Upload DESOSIRRI APK
       uses: actions/upload-artifact@v4
       with:
-        name: THE-DESOSIRRI-APK-9.6.7
+        name: THE-DESOSIRRI-APK-9.6.8
         path: app/build/outputs/apk/debug/app-debug.apk
