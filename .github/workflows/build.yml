@@ -4074,6 +4074,130 @@ jobs:
         print("M3U shared catalog and app fullscreen patch applied")
         
         PY
+    - name: Match M3U channels to country flags and Xtream layout
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s = p.read_text()
+        def once(old, new, label):
+            global s
+            n = s.count(old)
+            if n != 1:
+                raise SystemExit(f"{label}: expected one anchor, found {n}")
+            s = s.replace(old, new, 1)
+
+        once('''                    if (m3uMode) {
+                        showCountryChannels("ALL",
+                            language.equals("en") ? "All channels" : "Todos los canales", "🌐");
+                    } else if (getResources().getConfiguration().orientation
+                        == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {''',
+             '''                    if (getResources().getConfiguration().orientation
+                        == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {''',
+             'M3U country screen routing')
+
+        once('''        if (m3uMode) return item.optString("category_name", "Otros");
+                String raw = item.optString("name", "") + " "
+                    + item.optString("epg_channel_id", "") + " "
+                    + item.optString("custom_sid", "") + " "
+                    + item.optString("stream_type", "");''',
+             '''        String raw = item.optString("name", "") + " "
+                    + item.optString("epg_channel_id", "") + " "
+                    + item.optString("custom_sid", "") + " "
+                    + item.optString("stream_type", "") + " "
+                    + item.optString("category_name", "") + " "
+                    + item.optString("group", "") + " "
+                    + item.optString("group-title", "") + " "
+                    + item.optString("tvg_country", "") + " "
+                    + item.optString("tvg_id", "") + " "
+                    + item.optString("direct_source", "");''',
+             'M3U country detection')
+
+        once('''        if (m3uMode) return key;
+                if ("ALL".equals(key))''',
+             '''        if ("ALL".equals(key))''', 'M3U country names')
+        once('''        if (m3uMode) return "▣";
+                if ("ALL".equals(key))''',
+             '''        if ("ALL".equals(key))''', 'M3U country flags')
+
+        spinner = '''        if (m3uMode) {
+                    Spinner groupSpinner = new Spinner(this);
+                    ArrayList<String> groupNames = new ArrayList<>();
+                    groupNames.add(language.equals("en") ? "All groups" : "Todos los grupos");
+                    java.util.LinkedHashSet<String> uniqueGroups = new java.util.LinkedHashSet<>();
+                    for (JSONObject entry : liveStreams) uniqueGroups.add(entry.optString("category_name", "Otros"));
+                    groupNames.addAll(uniqueGroups);
+                    groupSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, groupNames));
+                    int selectedGroup = 0;
+                    for (int i = 1; i < groupNames.size(); i++) if (groupNames.get(i).equals(key)) selectedGroup = i;
+                    groupSpinner.setSelection(selectedGroup);
+                    root.addView(groupSpinner, match(dp(42)));
+                    groupSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+                        public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+                        public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                            selectedCountry = position == 0 ? "ALL" : groupNames.get(position);
+                            renderItems();
+                        }
+                    });
+                }
+        '''
+        if s.count(spinner) != 1:
+            raise SystemExit(f'M3U group spinner: expected one anchor, found {s.count(spinner)}')
+        s = s.replace(spinner, '', 1)
+
+        dynamic = '''        String[][] countries;
+                if (m3uMode) {
+                    java.util.LinkedHashMap<String, Boolean> groups = new java.util.LinkedHashMap<>();
+                    for (JSONObject entry : liveStreams) groups.put(entry.optString("category_name", "Otros"), Boolean.TRUE);
+                    countries = new String[groups.size() + 1][3];
+                    countries[0] = new String[]{"ALL", "🌐", language.equals("en") ? "All channels" : "Todos los canales"};
+                    int groupIndex = 1;
+                    for (String group : groups.keySet()) countries[groupIndex++] = new String[]{group, "▣", group};
+                } else {
+                    countries = new String[][]{
+                        {"ALL", "🌐", language.equals("en") ? "All channels" : "Todos los canales"},
+                        {"RD", "🇩🇴", language.equals("en") ? "Dominican Republic" : "República Dominicana"},
+                        {"US", "🇺🇸", language.equals("en") ? "United States" : "Estados Unidos"},
+                        {"MX", "🇲🇽", language.equals("en") ? "Mexico" : "México"},
+                        {"ES", "🇪🇸", language.equals("en") ? "Spain" : "España"},
+                        {"PR", "🇵🇷", "Puerto Rico"}, {"CO", "🇨🇴", "Colombia"},
+                        {"VE", "🇻🇪", "Venezuela"},
+                        {"OTHER", "🌎", language.equals("en") ? "Others" : "Otros"}
+                    };
+                }'''
+        fixed = '''        String[][] countries = {
+                    {"ALL", "🌐", language.equals("en") ? "All channels" : "Todos los canales"},
+                    {"RD", "🇩🇴", language.equals("en") ? "Dominican Republic" : "República Dominicana"},
+                    {"US", "🇺🇸", language.equals("en") ? "United States" : "Estados Unidos"},
+                    {"MX", "🇲🇽", language.equals("en") ? "Mexico" : "México"},
+                    {"ES", "🇪🇸", language.equals("en") ? "Spain" : "España"},
+                    {"PR", "🇵🇷", "Puerto Rico"}, {"CO", "🇨🇴", "Colombia"},
+                    {"VE", "🇻🇪", "Venezuela"},
+                    {"OTHER", "🌎", language.equals("en") ? "Others" : "Otros"}
+                };'''
+        once(dynamic, fixed, 'M3U landscape country list')
+
+        once('''        String tvgId = "";
+                boolean hasInfo = false;''',
+             '''        String tvgId = "";
+                String tvgCountry = "";
+                boolean hasInfo = false;''', 'M3U country field')
+        once('''                tvgId = tm.find() ? tm.group(1).trim() : "";
+                hasInfo = true;''',
+             '''                tvgId = tm.find() ? tm.group(1).trim() : "";
+                java.util.regex.Matcher cm = java.util.regex.Pattern
+                    .compile("tvg-country=\\\"([^\\\"]*)\\\"", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(line);
+                tvgCountry = cm.find() ? cm.group(1).trim() : "";
+                hasInfo = true;''', 'M3U country attribute parsing')
+        once('''                item.put("tvg_id", tvgId);
+                item.put("direct_source", line);''',
+             '''                item.put("tvg_id", tvgId);
+                item.put("tvg_country", tvgCountry);
+                item.put("direct_source", line);''', 'M3U country attribute storage')
+
+        p.write_text(s)
+        print("M3U country flags and shared Xtream country layout patch applied")
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
