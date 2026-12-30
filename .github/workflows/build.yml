@@ -3806,6 +3806,7 @@ jobs:
         assert s.count(anchor)==1
         new="""
         if (!m3uEntries.isEmpty() && isM3ULandscape()) {
+            root.setTag("m3u_landscape_ready");
             LinearLayout columns = new LinearLayout(this);
             columns.setOrientation(LinearLayout.HORIZONTAL);
             LinearLayout countries = new LinearLayout(this);
