@@ -3671,7 +3671,7 @@ jobs:
         });
         view.setOnTouchListener((v, event) -> {
             if (playbackLocked[0]) return true;
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && (isFullscreen || getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) && currentName != null && !currentName.isEmpty()) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && (isFullscreen || isM3ULandscape()) && currentName != null && !currentName.isEmpty()) {
                 playbackTitle.removeCallbacks(hidePlaybackTitle);
                 playbackTitle.setText(currentName);
                 playbackTitle.setVisibility(View.VISIBLE);
@@ -3805,7 +3805,7 @@ jobs:
         anchor='        if (!m3uEntries.isEmpty()) renderM3UEntries();'
         assert s.count(anchor)==1
         new="""
-        if (!m3uEntries.isEmpty() && getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+        if (!m3uEntries.isEmpty() && isM3ULandscape()) {
             LinearLayout columns = new LinearLayout(this);
             columns.setOrientation(LinearLayout.HORIZONTAL);
             LinearLayout countries = new LinearLayout(this);
@@ -3892,11 +3892,31 @@ jobs:
                 video.addView(options, match(dp(42)));
             }
             root.addView(columns,new LinearLayout.LayoutParams(-1,0,1));""",1)
+        part=part.replace("        if (!m3uEntries.isEmpty()) renderM3UEntries();", """        final LinearLayout m3uScreenRoot = root;
+        m3uScreenRoot.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+            if (root != m3uScreenRoot || m3uEntries.isEmpty() || "m3u_landscape_ready".equals(m3uScreenRoot.getTag())) return;
+            if (r-l > (b-t)*1.15f) {
+                m3uScreenRoot.post(() -> {
+                    if (root == m3uScreenRoot && !"m3u_landscape_ready".equals(m3uScreenRoot.getTag()) && isM3ULandscape()) showM3U();
+                });
+            }
+        });
+        if (!m3uEntries.isEmpty()) renderM3UEntries();""",1)
         s=s[:start]+part+s[end:]
+        helper="""    boolean isM3ULandscape() {
+        if (root != null && root.getWidth() > 0 && root.getHeight() > 0) {
+            return root.getWidth() > root.getHeight() * 1.15f;
+        }
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        return dm.widthPixels > dm.heightPixels * 1.15f;
+    }
+"""
+        assert s.count("    void renderM3UEntries() {")==1
+        s=s.replace("    void renderM3UEntries() {",helper+"    void renderM3UEntries() {",1)
         marker="    void renderM3UEntries() {"
         assert s.count(marker)==1
         s=s.replace(marker,marker+"""
-        if (!m3uEntries.isEmpty() && getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && root != null && !"m3u_landscape_ready".equals(root.getTag())) {
+        if (!m3uEntries.isEmpty() && isM3ULandscape() && root != null && !"m3u_landscape_ready".equals(root.getTag())) {
             showM3U();
             return;
         }""",1)
