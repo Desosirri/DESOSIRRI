@@ -3645,15 +3645,38 @@ jobs:
         titleParams.setMargins(dp(12), dp(12), dp(12), 0);
         view.addView(playbackTitle, titleParams);
         Runnable hidePlaybackTitle = () -> playbackTitle.setVisibility(View.GONE);
+        final boolean[] playbackLocked = {false};
+        final boolean[] controllerBeforeLock = {true};
+        TextView lockButton = label("🔓", 22);
+        lockButton.setGravity(Gravity.CENTER);
+        lockButton.setContentDescription("Bloquear o desbloquear reproductor");
+        lockButton.setBackgroundColor(0xB0100B1D);
+        lockButton.setClickable(true);
+        android.widget.FrameLayout.LayoutParams lockParams = new android.widget.FrameLayout.LayoutParams(dp(52), dp(48), Gravity.TOP | Gravity.END);
+        lockParams.setMargins(0, dp(12), dp(12), 0);
+        view.addView(lockButton, lockParams);
+        lockButton.setOnClickListener(button -> {
+            playbackLocked[0] = !playbackLocked[0];
+            if (playbackLocked[0]) {
+                controllerBeforeLock[0] = view.getUseController();
+                view.hideController();
+                view.setUseController(false);
+                playbackTitle.removeCallbacks(hidePlaybackTitle);
+                playbackTitle.setVisibility(View.GONE);
+            } else {
+                view.setUseController(controllerBeforeLock[0]);
+            }
+            lockButton.setText(playbackLocked[0] ? "🔒" : "🔓");
+            showGestureToast(playbackLocked[0] ? "Pantalla bloqueada" : "Pantalla desbloqueada");
+        });
         view.setOnTouchListener((v, event) -> {
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && (isFullscreen || liveLandscapeFullscreen || contentFullscreen) && currentName != null && !currentName.isEmpty()) {
+            if (playbackLocked[0]) return true;
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && (isFullscreen || getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) && currentName != null && !currentName.isEmpty()) {
                 playbackTitle.removeCallbacks(hidePlaybackTitle);
                 playbackTitle.setText(currentName);
                 playbackTitle.setVisibility(View.VISIBLE);
                 playbackTitle.postDelayed(hidePlaybackTitle, 3000);
             }'''
-        # Only depend on confirmed isFullscreen; inspect flags before expanding later.
-        new=new.replace('(isFullscreen || liveLandscapeFullscreen || contentFullscreen)', '(isFullscreen || getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)')
         assert s.count(old)==1, 'Player configuration not found'
         s=s.replace(old,new,1)
         p.write_text(s)
