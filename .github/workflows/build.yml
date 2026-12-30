@@ -3790,6 +3790,8 @@ jobs:
         import re
         p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
         lines = p.read_text().splitlines()
+        for i in list(range(4495,4598)) + list(range(4815,4920)):
+            if i < len(lines): print(f"{i+1}: {lines[i]}")
         for i, line in enumerate(lines):
             if re.search(r'(?:void|View)\s+\w*[Mm]3[uU]\w*\s*\(', line):
                 print(f"{i+1}: {line}")
