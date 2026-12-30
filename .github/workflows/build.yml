@@ -3796,6 +3796,64 @@ jobs:
             if re.search(r'(?:void|View)\s+\w*[Mm]3[uU]\w*\s*\(', line):
                 print(f"{i+1}: {line}")
         PY
+    - name: Add M3U three-column layout safely
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s=p.read_text()
+        anchor='        if (!m3uEntries.isEmpty()) renderM3UEntries();'
+        assert s.count(anchor)==1
+        new="""
+        if (!m3uEntries.isEmpty()) {
+            LinearLayout columns = new LinearLayout(this);
+            columns.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout countries = new LinearLayout(this);
+            countries.setOrientation(LinearLayout.VERTICAL);
+            countries.setPadding(dp(8),dp(8),dp(8),dp(8));
+            countries.setBackground(outlined(0xff101a30,0xff385b9a,12));
+            TextView heading = label("CATEGORÍAS",14);
+            heading.setTextColor(WHITE);
+            countries.addView(heading,match(dp(42)));
+            ScrollView groupsScroll = new ScrollView(this);
+            LinearLayout groups = new LinearLayout(this);
+            groups.setOrientation(LinearLayout.VERTICAL);
+            groupsScroll.addView(groups);
+            countries.addView(groupsScroll,new LinearLayout.LayoutParams(-1,0,1));
+            java.util.TreeSet<String> names = new java.util.TreeSet<>();
+            for(JSONObject item:m3uEntries) names.add(item.optString("category_name","Otros"));
+            for(String group:names) {
+                TextView entry=label(group,12);
+                entry.setTextColor(WHITE);
+                groups.addView(entry,match(dp(38)));
+                entry.setOnClickListener(v -> m3uSearchInput.setText(group));
+            }
+            LinearLayout channels = new LinearLayout(this);
+            channels.setOrientation(LinearLayout.VERTICAL);
+            channels.setPadding(dp(8),dp(8),dp(8),dp(8));
+            LinearLayout video = new LinearLayout(this);
+            video.setOrientation(LinearLayout.VERTICAL);
+            video.setPadding(dp(8),dp(8),dp(8),dp(8));
+            LinearLayout.LayoutParams a=new LinearLayout.LayoutParams(0,-1,1);
+            LinearLayout.LayoutParams b=new LinearLayout.LayoutParams(0,-1,2);
+            LinearLayout.LayoutParams c=new LinearLayout.LayoutParams(0,-1,3);
+            columns.addView(countries,a);
+            columns.addView(channels,b);
+            columns.addView(video,c);
+            for(View v:new View[]{listTitle,m3uSearchInput,scroll}) root.removeView(v);
+            for(View v:new View[]{m3uNowPlaying,playerView,fullscreen}) root.removeView(v);
+            channels.addView(listTitle,match(dp(28)));
+            channels.addView(m3uSearchInput,match(dp(44)));
+            channels.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+            video.addView(m3uNowPlaying,match(dp(28)));
+            video.addView(playerView,new LinearLayout.LayoutParams(-1,0,1));
+            video.addView(fullscreen,match(dp(38)));
+            root.addView(columns,new LinearLayout.LayoutParams(-1,0,1));
+        }
+"""
+        s=s.replace(anchor,new+anchor)
+        p.write_text(s)
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
