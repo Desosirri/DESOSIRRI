@@ -3896,18 +3896,25 @@ jobs:
         part=part.replace("        if (!m3uEntries.isEmpty()) renderM3UEntries();", """        final LinearLayout m3uScreenRoot = root;
         m3uScreenRoot.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
             if (root != m3uScreenRoot || m3uEntries.isEmpty() || "m3u_landscape_ready".equals(m3uScreenRoot.getTag())) return;
-            if (r-l > (b-t)*1.15f) {
+            boolean wide = r-l > (b-t)*1.15f;
+            boolean ready = "m3u_landscape_ready".equals(m3uScreenRoot.getTag());
+            if (wide != ready) {
                 m3uScreenRoot.post(() -> {
-                    if (root == m3uScreenRoot && !"m3u_landscape_ready".equals(m3uScreenRoot.getTag())  ) showM3U();
+                    if (root == m3uScreenRoot) {
+                        m3uForceLandscape = wide;
+                        showM3U();
+                    }
                 });
             }
         });
         if (!m3uEntries.isEmpty()) renderM3UEntries();""",1)
         s=s[:start]+part+s[end:]
-        helper="""    boolean isM3ULandscape() {
+        helper="""    boolean m3uForceLandscape = false;
+
+        boolean isM3ULandscape() {
             android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
             getWindowManager().getDefaultDisplay().getMetrics(dm);
-            return dm.widthPixels > dm.heightPixels * 1.15f || getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            return m3uForceLandscape || (root != null && root.getWidth() > root.getHeight() * 1.15f && root.getHeight() > 0) || getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         }
         """ # helper end
         assert s.count("    void renderM3UEntries() {")==1
