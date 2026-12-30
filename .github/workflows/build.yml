@@ -3538,8 +3538,9 @@ jobs:
         from pathlib import Path
         p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
         s=p.read_text()
-        old="    void showPlaylists() {"
-        assert s.count(old)==1, "Account menu not found"
+        import re
+        matches=list(re.finditer(r"(?m)^[ \\t]*void showPlaylists\\(\\) \\{",s))
+        assert len(matches)==1, "Account menu not found: "+str(len(matches))
         new="""    void showPlaylists() {
         JSONArray saved = playlists();
         ArrayList<JSONObject> entries = new ArrayList<>();
@@ -3575,7 +3576,8 @@ jobs:
         }
 
         void showPlaylistsManage() {"""
-        s=s.replace(old,new,1)
+        match=matches[0]
+        s=s[:match.start()]+new+s[match.end():]
         p.write_text(s)
         g=Path("app/build.gradle")
         t=g.read_text()
