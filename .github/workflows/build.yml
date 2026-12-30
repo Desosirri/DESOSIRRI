@@ -3811,7 +3811,7 @@ jobs:
         anchor='    void showLogin() {'
         assert s.count(anchor)==1
         method="""    boolean demoMode = false;
-    void showDemoCatalog() {
+        void showDemoCatalog() {
         String title = language.equals("en") ? "DESOSIRRI Demo" : "Demostración DESOSIRRI";
         String[] names = {"Big Buck Bunny", "Elephants Dream"};
         String[] urls = {
