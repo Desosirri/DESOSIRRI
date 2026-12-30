@@ -3687,6 +3687,16 @@ jobs:
         p.write_text(s)
         PY
 
+    - name: Inspect playback controls
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        s=Path('app/src/main/java/com/desosirri/iptv/MainActivity.java').read_text().splitlines()
+        for i,l in enumerate(s):
+            if any(x in l for x in ('setShowRewindButton','setShowFastForwardButton','setSeekBackIncrement','setSeekForwardIncrement','setControllerVisibilityListener','setUseController','setShowPreviousButton','setShowNextButton','setControllerShowTimeoutMs')):
+                print(f'{i+1}: {l}')
+        PY
+
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
