@@ -3616,7 +3616,7 @@ jobs:
         hits = [i for i, line in enumerate(lines) if "liveFullscreenButton.setText(" in line and "EXIT FULL SCREEN" in line]
         assert len(hits) == 1, f"Expected one live fullscreen label, got {len(hits)}"
         lines[hits[0]] = lines[hits[0]].split("liveFullscreenButton")[0] + "liveFullscreenButton.setVisibility(View.GONE);"
-        s = s[:start] + "\\n".join(lines) + "\\n" + s[end:]
+        s = s[:start] + "\n".join(lines) + "\n" + s[end:]
         p.write_text(s)
         PY
     - name: Build APK
