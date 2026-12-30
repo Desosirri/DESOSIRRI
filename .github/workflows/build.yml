@@ -3994,24 +3994,62 @@ jobs:
         s=s.replace(needle,branch,1)
         p.write_text(s)
         PY
-    - name: Inspect M3U channel row renderer
+    - name: Show country flags beside every M3U channel
       run: |
         python3 - <<'PY'
         from pathlib import Path
-        import re
         p=Path('app/src/main/java/com/desosirri/iptv/MainActivity.java')
         s=p.read_text()
-        m=re.search(r'\\bvoid\\s+renderM3UEntries\\s*\\([^)]*\\)\\s*\\{',s)
-        assert m, 'renderM3UEntries not found'
-        depth=0; end=None
-        for i in range(m.end()-1,len(s)):
-            if s[i]=='{': depth+=1
-            elif s[i]=='}':
-                depth-=1
-                if depth==0: end=i+1; break
-        print('M3U_RENDER_BEGIN')
-        print(s[m.start():end])
-        print('M3U_RENDER_END')
+        anchor='    void renderM3UEntries() {'
+        assert s.count(anchor)==1, 'M3U renderer anchor missing or duplicated'
+        helper=r'''    String m3uFlagFor(JSONObject item) {
+        String[] keys = {"tvg-country", "tvg_country", "country", "country_name", "country_code", "tvg-country-code", "category_name", "name"};
+        StringBuilder raw = new StringBuilder();
+        for (String key : keys) {
+            String value = item.optString(key, "").trim();
+            if (!value.isEmpty() && !value.equalsIgnoreCase("null") && !value.equalsIgnoreCase("undefined")) raw.append(" ").append(value);
+        }
+        String n = java.text.Normalizer.normalize(raw.toString(), java.text.Normalizer.Form.NFD)
+            .replaceAll("\\\\p{M}", "").toUpperCase(java.util.Locale.ROOT);
+        if (n.matches(".*\\\\b(US|USA|UNITED STATES|UNITED STATES OF AMERICA|ESTADOS UNIDOS)\\\\b.*")) return "🇺🇸";
+        if (n.matches(".*\\\\b(DO|DOMINICANA|DOMINICAN REPUBLIC|REPUBLICA DOMINICANA)\\\\b.*")) return "🇩🇴";
+        if (n.matches(".*\\\\b(PR|PUERTO RICO)\\\\b.*")) return "🇵🇷";
+        if (n.matches(".*\\\\b(MX|MEXICO)\\\\b.*")) return "🇲🇽";
+        if (n.matches(".*\\\\b(ES|SPAIN|ESPANA)\\\\b.*")) return "🇪🇸";
+        if (n.matches(".*\\\\b(CO|COLOMBIA)\\\\b.*")) return "🇨🇴";
+        if (n.matches(".*\\\\b(VE|VENEZUELA)\\\\b.*")) return "🇻🇪";
+        if (n.matches(".*\\\\b(AR|ARGENTINA)\\\\b.*")) return "🇦🇷";
+        if (n.matches(".*\\\\b(CL|CHILE)\\\\b.*")) return "🇨🇱";
+        if (n.matches(".*\\\\b(PE|PERU)\\\\b.*")) return "🇵🇪";
+        if (n.matches(".*\\\\b(CA|CANADA)\\\\b.*")) return "🇨🇦";
+        if (n.matches(".*\\\\b(CU|CUBA)\\\\b.*")) return "🇨🇺";
+        if (n.matches(".*\\\\b(BR|BRAZIL|BRASIL)\\\\b.*")) return "🇧🇷";
+        if (n.matches(".*\\\\b(EC|ECUADOR)\\\\b.*")) return "🇪🇨";
+        if (n.matches(".*\\\\b(HN|HONDURAS)\\\\b.*")) return "🇭🇳";
+        if (n.matches(".*\\\\b(GT|GUATEMALA)\\\\b.*")) return "🇬🇹";
+        if (n.matches(".*\\\\b(NI|NICARAGUA)\\\\b.*")) return "🇳🇮";
+        if (n.matches(".*\\\\b(CR|COSTA RICA)\\\\b.*")) return "🇨🇷";
+        if (n.matches(".*\\\\b(PA|PANAMA)\\\\b.*")) return "🇵🇦";
+        if (n.matches(".*\\\\b(SV|EL SALVADOR)\\\\b.*")) return "🇸🇻";
+        if (n.matches(".*\\\\b(PY|PARAGUAY)\\\\b.*")) return "🇵🇾";
+        if (n.matches(".*\\\\b(UY|URUGUAY)\\\\b.*")) return "🇺🇾";
+        if (n.matches(".*\\\\b(BO|BOLIVIA)\\\\b.*")) return "🇧🇴";
+        if (n.matches(".*\\\\b(GB|UK|UNITED KINGDOM|REINO UNIDO|ENGLAND)\\\\b.*")) return "🇬🇧";
+        if (n.matches(".*\\\\b(FR|FRANCE|FRANCIA)\\\\b.*")) return "🇫🇷";
+        if (n.matches(".*\\\\b(DE|GERMANY|ALEMANIA)\\\\b.*")) return "🇩🇪";
+        if (n.matches(".*\\\\b(IT|ITALY|ITALIA)\\\\b.*")) return "🇮🇹";
+        if (n.matches(".*\\\\b(PT|PORTUGAL)\\\\b.*")) return "🇵🇹";
+        return "🌐";
+    }
+
+'''
+        s=s.replace(anchor, helper+anchor, 1)
+        old='            TextView channelText = label("▶  " + name + "\\n" + group, 13);'
+        new='            TextView channelText = label(m3uFlagFor(item) + "  ▶  " + name + "\\n" + group, 13);'
+        assert s.count(old)==1, 'M3U channel text row anchor missing or duplicated'
+        s=s.replace(old,new,1)
+        p.write_text(s)
+        print('Country flags added to M3U channel rows.')
         PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
