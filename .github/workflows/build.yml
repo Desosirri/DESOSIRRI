@@ -3734,7 +3734,7 @@ jobs:
                 view.postDelayed(hideSeekButtons, 3000);
             }
         });
-        '''
+
         TextView playbackTime = label("", 14);
         playbackTime.setGravity(Gravity.CENTER);
         playbackTime.setBackgroundColor(0xB0100B1D);
@@ -3762,7 +3762,8 @@ jobs:
             playbackTime.setVisibility(View.GONE);
             view.removeCallbacks(updateTime[0]);
         };
-                section=section.replace(anchor,controls+anchor,1)
+        '''
+        section=section.replace(anchor,controls+anchor,1)
         touch=re.search(r'view\.setOnTouchListener\(\(v,\s*event\)\s*->\s*\{',section)
         assert touch, 'Touch listener missing after controls insertion'
         pos=touch.end()
