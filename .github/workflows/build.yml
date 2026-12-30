@@ -3884,7 +3884,7 @@ jobs:
         root.setBackgroundColor(0xff100b1d);
         setContentView(root);
         applySystemInsets();""",1)
-        assert 'm3uScreenRoot' in part, "M3U root listener was not inserted in showM3U"
+        assert 'm3uScreenRoot' in part, "M3U root listener was not inserted in showM3U: " + part[:3500]
         part=part.replace("            LinearLayout columns = new LinearLayout(this);", """            root.setTag("m3u_landscape_ready");
             LinearLayout columns = new LinearLayout(this);""",1)
         part=part.replace("            root.addView(columns,new LinearLayout.LayoutParams(-1,0,1));", """            View options = root.getChildAt(4);
