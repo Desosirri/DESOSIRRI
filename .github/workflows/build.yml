@@ -3998,58 +3998,54 @@ jobs:
       run: |
         python3 - <<'PY'
         from pathlib import Path
-        p=Path('app/src/main/java/com/desosirri/iptv/MainActivity.java')
-        s=p.read_text()
-        anchor='    void renderM3UEntries() {'
-        assert s.count(anchor)==1, 'M3U renderer anchor missing or duplicated'
-        helper=r'''    String m3uFlagFor(JSONObject item) {
-        String[] keys = {"tvg-country", "tvg_country", "country", "country_name", "country_code", "tvg-country-code", "category_name", "name"};
-        StringBuilder raw = new StringBuilder();
-        for (String key : keys) {
-            String value = item.optString(key, "").trim();
-            if (!value.isEmpty() && !value.equalsIgnoreCase("null") && !value.equalsIgnoreCase("undefined")) raw.append(" ").append(value);
-        }
-        String n = java.text.Normalizer.normalize(raw.toString(), java.text.Normalizer.Form.NFD)
-            .replaceAll("\\\\p{M}", "").toUpperCase(java.util.Locale.ROOT);
-        if (n.matches(".*\\\\b(US|USA|UNITED STATES|UNITED STATES OF AMERICA|ESTADOS UNIDOS)\\\\b.*")) return "🇺🇸";
-        if (n.matches(".*\\\\b(DO|DOMINICANA|DOMINICAN REPUBLIC|REPUBLICA DOMINICANA)\\\\b.*")) return "🇩🇴";
-        if (n.matches(".*\\\\b(PR|PUERTO RICO)\\\\b.*")) return "🇵🇷";
-        if (n.matches(".*\\\\b(MX|MEXICO)\\\\b.*")) return "🇲🇽";
-        if (n.matches(".*\\\\b(ES|SPAIN|ESPANA)\\\\b.*")) return "🇪🇸";
-        if (n.matches(".*\\\\b(CO|COLOMBIA)\\\\b.*")) return "🇨🇴";
-        if (n.matches(".*\\\\b(VE|VENEZUELA)\\\\b.*")) return "🇻🇪";
-        if (n.matches(".*\\\\b(AR|ARGENTINA)\\\\b.*")) return "🇦🇷";
-        if (n.matches(".*\\\\b(CL|CHILE)\\\\b.*")) return "🇨🇱";
-        if (n.matches(".*\\\\b(PE|PERU)\\\\b.*")) return "🇵🇪";
-        if (n.matches(".*\\\\b(CA|CANADA)\\\\b.*")) return "🇨🇦";
-        if (n.matches(".*\\\\b(CU|CUBA)\\\\b.*")) return "🇨🇺";
-        if (n.matches(".*\\\\b(BR|BRAZIL|BRASIL)\\\\b.*")) return "🇧🇷";
-        if (n.matches(".*\\\\b(EC|ECUADOR)\\\\b.*")) return "🇪🇨";
-        if (n.matches(".*\\\\b(HN|HONDURAS)\\\\b.*")) return "🇭🇳";
-        if (n.matches(".*\\\\b(GT|GUATEMALA)\\\\b.*")) return "🇬🇹";
-        if (n.matches(".*\\\\b(NI|NICARAGUA)\\\\b.*")) return "🇳🇮";
-        if (n.matches(".*\\\\b(CR|COSTA RICA)\\\\b.*")) return "🇨🇷";
-        if (n.matches(".*\\\\b(PA|PANAMA)\\\\b.*")) return "🇵🇦";
-        if (n.matches(".*\\\\b(SV|EL SALVADOR)\\\\b.*")) return "🇸🇻";
-        if (n.matches(".*\\\\b(PY|PARAGUAY)\\\\b.*")) return "🇵🇾";
-        if (n.matches(".*\\\\b(UY|URUGUAY)\\\\b.*")) return "🇺🇾";
-        if (n.matches(".*\\\\b(BO|BOLIVIA)\\\\b.*")) return "🇧🇴";
-        if (n.matches(".*\\\\b(GB|UK|UNITED KINGDOM|REINO UNIDO|ENGLAND)\\\\b.*")) return "🇬🇧";
-        if (n.matches(".*\\\\b(FR|FRANCE|FRANCIA)\\\\b.*")) return "🇫🇷";
-        if (n.matches(".*\\\\b(DE|GERMANY|ALEMANIA)\\\\b.*")) return "🇩🇪";
-        if (n.matches(".*\\\\b(IT|ITALY|ITALIA)\\\\b.*")) return "🇮🇹";
-        if (n.matches(".*\\\\b(PT|PORTUGAL)\\\\b.*")) return "🇵🇹";
+        p = Path('app/src/main/java/com/desosirri/iptv/MainActivity.java')
+        s = p.read_text()
+        anchor = '    void renderM3UEntries() {'
+        assert s.count(anchor) == 1, 'M3U renderer anchor missing'
+        helper = '''    String m3uFlagFor(JSONObject item) {
+        String country = item.optString("tvg-country", item.optString("tvg_country", item.optString("country", item.optString("country_name", ""))));
+        String group = item.optString("category_name", "");
+        String name = item.optString("name", "");
+        String n = (country + " " + group + " " + name).toUpperCase(java.util.Locale.ROOT);
+        if (n.contains("UNITED STATES") || n.contains("ESTADOS UNIDOS") || n.contains("USA")) return "🇺🇸";
+        if (n.contains("DOMINICAN") || n.contains("DOMINICANA")) return "🇩🇴";
+        if (n.contains("PUERTO RICO")) return "🇵🇷";
+        if (n.contains("MEXICO") || n.contains("MÉXICO")) return "🇲🇽";
+        if (n.contains("SPAIN") || n.contains("ESPAÑA") || n.contains("ESPANA")) return "🇪🇸";
+        if (n.contains("COLOMBIA")) return "🇨🇴";
+        if (n.contains("VENEZUELA")) return "🇻🇪";
+        if (n.contains("ARGENTINA")) return "🇦🇷";
+        if (n.contains("CHILE")) return "🇨🇱";
+        if (n.contains("PERU") || n.contains("PERÚ")) return "🇵🇪";
+        if (n.contains("CANADA") || n.contains("CANADÁ")) return "🇨🇦";
+        if (n.contains("CUBA")) return "🇨🇺";
+        if (n.contains("BRAZIL") || n.contains("BRASIL")) return "🇧🇷";
+        if (n.contains("ECUADOR")) return "🇪🇨";
+        if (n.contains("HONDURAS")) return "🇭🇳";
+        if (n.contains("GUATEMALA")) return "🇬🇹";
+        if (n.contains("NICARAGUA")) return "🇳🇮";
+        if (n.contains("COSTA RICA")) return "🇨🇷";
+        if (n.contains("PANAMA") || n.contains("PANAMÁ")) return "🇵🇦";
+        if (n.contains("EL SALVADOR")) return "🇸🇻";
+        if (n.contains("PARAGUAY")) return "🇵🇾";
+        if (n.contains("URUGUAY")) return "🇺🇾";
+        if (n.contains("BOLIVIA")) return "🇧🇴";
+        if (n.contains("UNITED KINGDOM") || n.contains("ENGLAND") || n.contains("REINO UNIDO")) return "🇬🇧";
+        if (n.contains("FRANCE") || n.contains("FRANCIA")) return "🇫🇷";
+        if (n.contains("GERMANY") || n.contains("ALEMANIA")) return "🇩🇪";
+        if (n.contains("ITALY") || n.contains("ITALIA")) return "🇮🇹";
+        if (n.contains("PORTUGAL")) return "🇵🇹";
         return "🌐";
     }
 
 '''
-        s=s.replace(anchor, helper+anchor, 1)
-        old='            TextView channelText = label("▶  " + name + "\\n" + group, 13);'
-        new='            TextView channelText = label(m3uFlagFor(item) + "  ▶  " + name + "\\n" + group, 13);'
-        assert s.count(old)==1, 'M3U channel text row anchor missing or duplicated'
-        s=s.replace(old,new,1)
+        s = s.replace(anchor, helper + anchor, 1)
+        old = '            TextView channelText = label("▶  " + name + "\\n" + group, 13);'
+        new = '            TextView channelText = label(m3uFlagFor(item) + "  ▶  " + name + "\\n" + group, 13);'
+        assert s.count(old) == 1, 'M3U channel row anchor missing'
+        s = s.replace(old, new, 1)
         p.write_text(s)
-        print('Country flags added to M3U channel rows.')
+        print('M3U country flags added.')
         PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
