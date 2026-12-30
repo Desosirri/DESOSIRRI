@@ -3851,7 +3851,7 @@ jobs:
         s=s.replace(home, '        if (demoMode) { addHomeQuickCard(content, "▶", "DEMO", "Videos gratuitos de prueba", 0xff8655ff, () -> showDemoCatalog()); } else { addRecentWatchSection(content); }',1)
         s=s.replace('        addHomeRecommendations(content);','        if (!demoMode) addHomeRecommendations(content);',1)
         import re
-        section = re.search(r'void\\s+openSection\\s*\\(\\s*String\\s+(\\w+)\\s*\\)\\s*\\{', s)
+        section = re.search(r'void\s+openSection\s*\(\s*String\s+(\w+)\s*\)\s*\{', s)
         assert section, "openSection not found"
         s = s[:section.end()] + "\\n        if (demoMode) { showDemoSection(" + section.group(1) + "); return; }" + s[section.end():]
         anchor = '        void showDemoCatalog() {'
