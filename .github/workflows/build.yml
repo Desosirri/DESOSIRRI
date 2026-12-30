@@ -3627,6 +3627,17 @@ jobs:
         s = s[:start] + "\n".join(lines) + "\n" + s[end:]
         p.write_text(s)
         PY
+    - name: Inspect player source
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        import re
+        s=Path('app/src/main/java/com/desosirri/iptv/MainActivity.java').read_text().splitlines()
+        for i,l in enumerate(s):
+            if re.search(r'PlayerView|setController|setOnTouch|current.*(Name|Title)|channelName|movieName',l,re.I):
+                print(f'{i+1}: {l}')
+        PY
+
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
