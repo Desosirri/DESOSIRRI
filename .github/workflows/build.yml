@@ -3729,7 +3729,7 @@ jobs:
                 view.postDelayed(hideSeekButtons, 3000);
             }
         });
-    '''
+        '''
         section=section.replace(anchor,controls+anchor,1)
         anchor2='            if (playbackLocked[0]) return true;'
         assert section.count(anchor2)==1
