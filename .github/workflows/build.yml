@@ -1,4 +1,4 @@
-name: Build THE DESOSIRRI APK 9.7.6 - CONTINUAR VIENDO
+name: Build THE DESOSIRRI APK 9.7.7 - CONTINUAR VIENDO
 'on':
   workflow_dispatch: null
   push:
@@ -3600,7 +3600,7 @@ jobs:
         g = Path("app/build.gradle")
         v = g.read_text()
         assert "versionName '9.7.1'" in v and "versionCode 52" in v, "Unexpected app version"
-        g.write_text(v.replace("versionName '9.7.1'", "versionName '9.7.6'").replace("versionCode 52", "versionCode 57"))
+        g.write_text(v.replace("versionName '9.7.1'", "versionName '9.7.7'").replace("versionCode 52", "versionCode 57"))
         PY
     - name: Hide fullscreen exit bars for TV movies and series
       shell: bash
@@ -3850,6 +3850,36 @@ jobs:
         assert s.count(home)==1
         s=s.replace(home, '        if (demoMode) { addHomeQuickCard(content, "▶", "DEMO", "Videos gratuitos de prueba", 0xff8655ff, () -> showDemoCatalog()); } else { addRecentWatchSection(content); }',1)
         s=s.replace('        addHomeRecommendations(content);','        if (!demoMode) addHomeRecommendations(content);',1)
+        import re
+        section = re.search(r'void\\s+openSection\\s*\\(\\s*String\\s+(\\w+)\\s*\\)\\s*\\{', s)
+        assert section, "openSection not found"
+        s = s[:section.end()] + "\\n        if (demoMode) { showDemoSection(" + section.group(1) + "); return; }" + s[section.end():]
+        anchor = '        void showDemoCatalog() {'
+        assert anchor in s
+        methods = """        void showDemoSection(String section) {
+            if ("live".equals(section)) {
+                String[] names = {"Canal de prueba HLS", "Canal de prueba MP4"};
+                String[] urls = {"https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+                    "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4"};
+                new AlertDialog.Builder(this).setTitle("TV DEMO")
+                    .setItems(names, (d, i) -> playDemoVideo(names[i], urls[i]))
+                    .setNegativeButton(tr("Cerrar"), null).show();
+            } else if ("vod".equals(section)) {
+                showDemoCatalog();
+            } else if ("series".equals(section)) {
+                String[] names = {"Episodio 1 — Big Buck Bunny", "Episodio 2 — Elephants Dream"};
+                String[] urls = {"https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+                    "https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"};
+                new AlertDialog.Builder(this).setTitle("Serie de prueba — Episodios")
+                    .setItems(names, (d, i) -> playDemoVideo(names[i], urls[i]))
+                    .setNegativeButton(tr("Cerrar"), null).show();
+            } else {
+                showDemoCatalog();
+            }
+        }
+        """
+        s = s.replace(anchor, methods + anchor, 1)
+        s = s.replace('name + " — Blender Studio (CC BY 3.0)"', 'name')
         p.write_text(s)
         PY
     - name: Build APK
@@ -3863,5 +3893,5 @@ jobs:
     - name: Upload DESOSIRRI APK
       uses: actions/upload-artifact@v4
       with:
-        name: THE-DESOSIRRI-APK-9.7.6
+        name: THE-DESOSIRRI-APK-9.7.7
         path: app/build/outputs/apk/debug/app-debug.apk
