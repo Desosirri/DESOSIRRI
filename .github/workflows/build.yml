@@ -3627,13 +3627,36 @@ jobs:
         s = s[:start] + "\n".join(lines) + "\n" + s[end:]
         p.write_text(s)
         PY
-    - name: Inspect player source
+    - name: Add temporary fullscreen playback title
       run: |
         python3 - <<'PY'
         from pathlib import Path
-        s=Path('app/src/main/java/com/desosirri/iptv/MainActivity.java').read_text().splitlines()
-        for i in list(range(1780,1860))+list(range(3580,3620)):
-            print(f'{i+1}: {s[i]}')
+        p=Path('app/src/main/java/com/desosirri/iptv/MainActivity.java')
+        s=p.read_text()
+        old='''    void configurePlayerView(PlayerView view) {
+        view.setOnTouchListener((v, event) -> {'''
+        new='''    void configurePlayerView(PlayerView view) {
+        TextView playbackTitle = label("", 20);
+        playbackTitle.setTypeface(null, 1);
+        playbackTitle.setPadding(dp(16), dp(10), dp(16), dp(10));
+        playbackTitle.setBackgroundColor(0xB0100B1D);
+        playbackTitle.setVisibility(View.GONE);
+        android.widget.FrameLayout.LayoutParams titleParams = new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+        titleParams.setMargins(dp(12), dp(12), dp(12), 0);
+        view.addView(playbackTitle, titleParams);
+        Runnable hidePlaybackTitle = () -> playbackTitle.setVisibility(View.GONE);
+        view.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && (isFullscreen || liveLandscapeFullscreen || contentFullscreen) && currentName != null && !currentName.isEmpty()) {
+                playbackTitle.removeCallbacks(hidePlaybackTitle);
+                playbackTitle.setText(currentName);
+                playbackTitle.setVisibility(View.VISIBLE);
+                playbackTitle.postDelayed(hidePlaybackTitle, 3000);
+            }'''
+        # Only depend on confirmed isFullscreen; inspect flags before expanding later.
+        new=new.replace('(isFullscreen || liveLandscapeFullscreen || contentFullscreen)', '(isFullscreen || getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)')
+        assert s.count(old)==1, 'Player configuration not found'
+        s=s.replace(old,new,1)
+        p.write_text(s)
         PY
 
     - name: Build APK
