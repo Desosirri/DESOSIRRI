@@ -1,4 +1,4 @@
-name: Build THE DESOSIRRI APK 9.7.7 - CONTINUAR VIENDO
+name: Build THE DESOSIRRI APK 9.7.8 - CONTINUAR VIENDO
 'on':
   workflow_dispatch: null
   push:
@@ -3600,7 +3600,7 @@ jobs:
         g = Path("app/build.gradle")
         v = g.read_text()
         assert "versionName '9.7.1'" in v and "versionCode 52" in v, "Unexpected app version"
-        g.write_text(v.replace("versionName '9.7.1'", "versionName '9.7.7'").replace("versionCode 52", "versionCode 58"))
+        g.write_text(v.replace("versionName '9.7.1'", "versionName '9.7.8'").replace("versionCode 52", "versionCode 58"))
         PY
     - name: Hide fullscreen exit bars for TV movies and series
       shell: bash
@@ -3805,12 +3805,36 @@ jobs:
             liveStreams = new ArrayList<>();
             vodStreams = new ArrayList<>();
             seriesStreams = new ArrayList<>();
-            showHome();
+            showDemoHome();
         });
         """,1)
         anchor='    void showLogin() {'
         assert s.count(anchor)==1
         method="""    boolean demoMode = false;
+        void showDemoHome() {
+            LinearLayout page = new LinearLayout(this);
+            page.setOrientation(LinearLayout.VERTICAL);
+            page.setPadding(dp(18), dp(24), dp(18), dp(18));
+            page.setBackgroundColor(0xff070b18);
+            setContentView(page);
+            TextView title = label("DESOSIRRI DEMO", 26);
+            title.setTypeface(null, Typeface.BOLD); title.setTextColor(WHITE);
+            page.addView(title, match(dp(54)));
+            TextView info = label("Contenido gratuito de prueba - No requiere cuenta", 13);
+            page.addView(info, match(dp(42)));
+            Button tv = btn("TV EN VIVO - 2 PRUEBAS");
+            Button movies = btn("PELICULAS - 2 VIDEOS");
+            Button series = btn("SERIES - 2 EPISODIOS");
+            for (Button b : new Button[]{tv, movies, series}) {
+                b.setTextColor(WHITE); b.setTextSize(16);
+                LinearLayout.LayoutParams lp = match(dp(76)); lp.topMargin = dp(12); page.addView(b, lp);
+            }
+            tv.setOnClickListener(v -> showDemoSection("live"));
+            movies.setOnClickListener(v -> showDemoSection("vod"));
+            series.setOnClickListener(v -> showDemoSection("series"));
+            Button back = btn("VOLVER"); page.addView(back, match(dp(48)));
+            back.setOnClickListener(v -> { demoMode = false; showLogin(); });
+        }
         void showDemoCatalog() {
         String title = language.equals("en") ? "DESOSIRRI Demo" : "Demostración DESOSIRRI";
         String[] names = {"Big Buck Bunny", "Elephants Dream"};
@@ -3894,5 +3918,5 @@ jobs:
     - name: Upload DESOSIRRI APK
       uses: actions/upload-artifact@v4
       with:
-        name: THE-DESOSIRRI-APK-9.7.7
+        name: THE-DESOSIRRI-APK-9.7.8
         path: app/build/outputs/apk/debug/app-debug.apk
