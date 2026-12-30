@@ -3994,6 +3994,25 @@ jobs:
         s=s.replace(needle,branch,1)
         p.write_text(s)
         PY
+    - name: Inspect M3U channel row renderer
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        import re
+        p=Path('app/src/main/java/com/desosirri/iptv/MainActivity.java')
+        s=p.read_text()
+        m=re.search(r'\\bvoid\\s+renderM3UEntries\\s*\\([^)]*\\)\\s*\\{',s)
+        assert m, 'renderM3UEntries not found'
+        depth=0; end=None
+        for i in range(m.end()-1,len(s)):
+            if s[i]=='{': depth+=1
+            elif s[i]=='}':
+                depth-=1
+                if depth==0: end=i+1; break
+        print('M3U_RENDER_BEGIN')
+        print(s[m.start():end])
+        print('M3U_RENDER_END')
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
