@@ -3884,6 +3884,7 @@ jobs:
         root.setBackgroundColor(0xff100b1d);
         setContentView(root);
         applySystemInsets();""",1)
+        assert 'm3uScreenRoot' in part, "M3U root listener was not inserted in showM3U"
         part=part.replace("            LinearLayout columns = new LinearLayout(this);", """            root.setTag("m3u_landscape_ready");
             LinearLayout columns = new LinearLayout(this);""",1)
         part=part.replace("            root.addView(columns,new LinearLayout.LayoutParams(-1,0,1));", """            View options = root.getChildAt(4);
@@ -3897,18 +3898,16 @@ jobs:
             if (root != m3uScreenRoot || m3uEntries.isEmpty() || "m3u_landscape_ready".equals(m3uScreenRoot.getTag())) return;
             if (r-l > (b-t)*1.15f) {
                 m3uScreenRoot.post(() -> {
-                    if (root == m3uScreenRoot && !"m3u_landscape_ready".equals(m3uScreenRoot.getTag()) && isM3ULandscape()) showM3U();
+                    if (root == m3uScreenRoot && !"m3u_landscape_ready".equals(m3uScreenRoot.getTag())  ) showM3U();
                 });
             }
         });
         if (!m3uEntries.isEmpty()) renderM3UEntries();""",1)
         s=s[:start]+part+s[end:]
         helper="""    boolean isM3ULandscape() {
-            if (root != null && root.getWidth() > 0 && root.getHeight() > 0) {
-                return root.getWidth() > root.getHeight() * 1.15f;
-            }
-            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-            return dm.widthPixels > dm.heightPixels * 1.15f;
+            android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+            getWindowManager().getDefaultDisplay().getMetrics(dm);
+            return dm.widthPixels > dm.heightPixels * 1.15f || getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         }
         """ # helper end
         assert s.count("    void renderM3UEntries() {")==1
