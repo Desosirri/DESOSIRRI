@@ -3791,6 +3791,9 @@ jobs:
         p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
         s = p.read_text()
         lines = s.splitlines()
+        print("=== M3U SCREEN SOURCE 4490-4875 ===")
+        for n in range(4490, min(4875, len(lines))):
+            print(f"{n+1}: {lines[n]}")
         patterns = re.compile(r"m3u|playlist|xtream|openSection|currentItems|category|showHome|load.*url|parse.*url", re.I)
         methods = list(re.finditer(r"(?m)^\\s*(?:public |private |protected )?(?:void|boolean|String|int|long|JSONArray|JSONObject|ArrayList<[^>]+>)\\s+(\\w+)\\s*\\([^;]*\\)\\s*\\{", s))
         chosen = []
