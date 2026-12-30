@@ -3938,70 +3938,60 @@ jobs:
         anchor='    void toggleFullscreen() {'
         assert s.count(anchor)==1, 'toggleFullscreen method not unique'
         fields='''    LinearLayout m3uFullscreenColumns;
-    LinearLayout m3uFullscreenVideo;
-    android.view.ViewGroup.LayoutParams m3uFullscreenPlayerParams;
-    int[] m3uFullscreenRootVisibility;
-    int[] m3uFullscreenColumnsVisibility;
-    int[] m3uFullscreenVideoVisibility;
-
-    void toggleM3ULandscapeFullscreen() {
-        if (!isFullscreen) {
-            if (!(playerView.getParent() instanceof android.view.ViewGroup)) return;
-            android.view.ViewGroup videoParent=(android.view.ViewGroup)playerView.getParent();
-            if (!(videoParent instanceof LinearLayout) || !(videoParent.getParent() instanceof LinearLayout)) return;
-            m3uFullscreenVideo=(LinearLayout)videoParent;
-            m3uFullscreenColumns=(LinearLayout)m3uFullscreenVideo.getParent();
-            m3uFullscreenPlayerParams=playerView.getLayoutParams();
-            m3uFullscreenRootVisibility=new int[root.getChildCount()];
-            for(int i=0;i<root.getChildCount();i++) {
-                View child=root.getChildAt(i);
-                m3uFullscreenRootVisibility[i]=child.getVisibility();
-                child.setVisibility(child==m3uFullscreenColumns?View.VISIBLE:View.GONE);
+            LinearLayout m3uFullscreenVideo;
+            android.view.ViewGroup.LayoutParams m3uFullscreenPlayerParams;
+            int[] m3uFullscreenRootVisibility;
+            int[] m3uFullscreenColumnsVisibility;
+            int[] m3uFullscreenVideoVisibility;
+        
+            void toggleM3ULandscapeFullscreen() {
+                if (!isFullscreen) {
+                    if (!(playerView.getParent() instanceof android.view.ViewGroup)) return;
+                    android.view.ViewGroup videoParent=(android.view.ViewGroup)playerView.getParent();
+                    if (!(videoParent instanceof LinearLayout) || !(videoParent.getParent() instanceof LinearLayout)) return;
+                    m3uFullscreenVideo=(LinearLayout)videoParent;
+                    m3uFullscreenColumns=(LinearLayout)m3uFullscreenVideo.getParent();
+                    m3uFullscreenPlayerParams=playerView.getLayoutParams();
+                    m3uFullscreenRootVisibility=new int[root.getChildCount()];
+                    for(int i=0;i<root.getChildCount();i++) {
+                        View child=root.getChildAt(i);
+                        m3uFullscreenRootVisibility[i]=child.getVisibility();
+                        child.setVisibility(child==m3uFullscreenColumns?View.VISIBLE:View.GONE);
+                    }
+                    m3uFullscreenColumnsVisibility=new int[m3uFullscreenColumns.getChildCount()];
+                    for(int i=0;i<m3uFullscreenColumns.getChildCount();i++) {
+                        View child=m3uFullscreenColumns.getChildAt(i);
+                        m3uFullscreenColumnsVisibility[i]=child.getVisibility();
+                        child.setVisibility(child==m3uFullscreenVideo?View.VISIBLE:View.GONE);
+                    }
+                    m3uFullscreenVideoVisibility=new int[m3uFullscreenVideo.getChildCount()];
+                    for(int i=0;i<m3uFullscreenVideo.getChildCount();i++) {
+                        View child=m3uFullscreenVideo.getChildAt(i);
+                        m3uFullscreenVideoVisibility[i]=child.getVisibility();
+                        child.setVisibility(child==playerView?View.VISIBLE:View.GONE);
+                    }
+                    m3uFullscreenVideo.setPadding(0,0,0,0);
+                    playerView.setLayoutParams(new LinearLayout.LayoutParams(-1,-1));
+                    isFullscreen=true;
+                    getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+                } else if (m3uFullscreenVideo!=null) {
+                    isFullscreen=false;
+                    getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+                    for(int i=0;i<root.getChildCount() && i<m3uFullscreenRootVisibility.length;i++) root.getChildAt(i).setVisibility(m3uFullscreenRootVisibility[i]);
+                    for(int i=0;i<m3uFullscreenColumns.getChildCount() && i<m3uFullscreenColumnsVisibility.length;i++) m3uFullscreenColumns.getChildAt(i).setVisibility(m3uFullscreenColumnsVisibility[i]);
+                    for(int i=0;i<m3uFullscreenVideo.getChildCount() && i<m3uFullscreenVideoVisibility.length;i++) m3uFullscreenVideo.getChildAt(i).setVisibility(m3uFullscreenVideoVisibility[i]);
+                    m3uFullscreenVideo.setPadding(dp(8),dp(8),dp(8),dp(8));
+                    playerView.setLayoutParams(m3uFullscreenPlayerParams);
+                    m3uFullscreenColumns=null; m3uFullscreenVideo=null; m3uFullscreenPlayerParams=null;
+                    m3uFullscreenRootVisibility=null; m3uFullscreenColumnsVisibility=null; m3uFullscreenVideoVisibility=null;
+                }
             }
-            m3uFullscreenColumnsVisibility=new int[m3uFullscreenColumns.getChildCount()];
-            for(int i=0;i<m3uFullscreenColumns.getChildCount();i++) {
-                View child=m3uFullscreenColumns.getChildAt(i);
-                m3uFullscreenColumnsVisibility[i]=child.getVisibility();
-                child.setVisibility(child==m3uFullscreenVideo?View.VISIBLE:View.GONE);
-            }
-            m3uFullscreenVideoVisibility=new int[m3uFullscreenVideo.getChildCount()];
-            for(int i=0;i<m3uFullscreenVideo.getChildCount();i++) {
-                View child=m3uFullscreenVideo.getChildAt(i);
-                m3uFullscreenVideoVisibility[i]=child.getVisibility();
-                child.setVisibility(child==playerView?View.VISIBLE:View.GONE);
-            }
-            m3uFullscreenVideo.setPadding(0,0,0,0);
-            playerView.setLayoutParams(new LinearLayout.LayoutParams(-1,-1));
-            isFullscreen=true;
-            getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        } else if (m3uFullscreenVideo!=null) {
-            isFullscreen=false;
-            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
-            for(int i=0;i<root.getChildCount() && i<m3uFullscreenRootVisibility.length;i++)
-                root.getChildAt(i).setVisibility(m3uFullscreenRootVisibility[i]);
-            for(int i=0;i<m3uFullscreenColumns.getChildCount() && i<m3uFullscreenColumnsVisibility.length;i++)
-                m3uFullscreenColumns.getChildAt(i).setVisibility(m3uFullscreenColumnsVisibility[i]);
-            for(int i=0;i<m3uFullscreenVideo.getChildCount() && i<m3uFullscreenVideoVisibility.length;i++)
-                m3uFullscreenVideo.getChildAt(i).setVisibility(m3uFullscreenVideoVisibility[i]);
-            m3uFullscreenVideo.setPadding(dp(8),dp(8),dp(8),dp(8));
-            playerView.setLayoutParams(m3uFullscreenPlayerParams);
-            m3uFullscreenColumns=null;
-            m3uFullscreenVideo=null;
-            m3uFullscreenPlayerParams=null;
-            m3uFullscreenRootVisibility=null;
-            m3uFullscreenColumnsVisibility=null;
-            m3uFullscreenVideoVisibility=null;
-        }
-    }
-
-'''
+        '''
         s=s.replace(anchor,fields+anchor,1)
-        branch=anchor+'\\n        if (playerView == null || root == null) return;'
-        assert s.count(branch)==1, 'fullscreen entry point changed'
-        s=s.replace(branch,branch+'\\n        if ("m3u_landscape_ready".equals(root.getTag())) {\\n            toggleM3ULandscapeFullscreen();\\n            return;\\n        }',1)
+        needle='        if (playerView == null || root == null) return;'
+        assert s.count(needle)==1, 'fullscreen guard not found uniquely'
+        branch=needle+'\n        if ("m3u_landscape_ready".equals(root.getTag())) {\n            toggleM3ULandscapeFullscreen();\n            return;\n        }'
+        s=s.replace(needle,branch,1)
         p.write_text(s)
         PY
     - name: Build APK
