@@ -3874,7 +3874,7 @@ jobs:
             video.addView(fullscreen,match(dp(38)));
             root.addView(columns,new LinearLayout.LayoutParams(-1,0,1));
         }
-"""
+        """
         s=s.replace(anchor,new+anchor)
         p.write_text(s)
         PY
