@@ -3677,8 +3677,13 @@ jobs:
                 playbackTitle.setVisibility(View.VISIBLE);
                 playbackTitle.postDelayed(hidePlaybackTitle, 3000);
             }'''
-        assert s.count(old)==1, 'Player configuration not found'
-        s=s.replace(old,new,1)
+        import re
+        pattern=r'void\s+configurePlayerView\(PlayerView\)'
+        pattern=r'void\s+configurePlayerView\(PlayerView view\)\s*\{\s*view\.setOnTouchListener\(\(v, event\) -> \{'
+        hits=list(re.finditer(pattern,s))
+        assert len(hits)==1, f'Player configuration not found: {len(hits)}'
+        m=hits[0]
+        s=s[:m.start()]+new.lstrip()+s[m.end():]
         p.write_text(s)
         PY
 
