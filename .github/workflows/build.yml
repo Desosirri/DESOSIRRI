@@ -1,4 +1,4 @@
-name: Build THE DESOSIRRI APK 9.7.2 - CONTINUAR VIENDO
+name: Build THE DESOSIRRI APK 9.7.3 - CONTINUAR VIENDO
 'on':
   workflow_dispatch: null
   push:
@@ -3600,19 +3600,24 @@ jobs:
         g = Path("app/build.gradle")
         v = g.read_text()
         assert "versionName '9.7.1'" in v and "versionCode 52" in v, "Unexpected app version"
-        g.write_text(v.replace("versionName '9.7.1'", "versionName '9.7.2'").replace("versionCode 52", "versionCode 53"))
+        g.write_text(v.replace("versionName '9.7.1'", "versionName '9.7.3'").replace("versionCode 52", "versionCode 54"))
         PY
-    - name: Inspect fullscreen controls for next fix
+    - name: Hide TV fullscreen exit bar
       shell: bash
       run: |
         python3 - <<'PY'
         from pathlib import Path
-        for p in Path("app/src/main").rglob("*.java"):
-            lines = p.read_text().splitlines()
-            for i, line in enumerate(lines):
-                if any(x in line.lower() for x in ["salir de pantalla completa", "exit fullscreen", "isfullscreen", "setfullscreen"]):
-                    print(f"\\n{p}:{i+1}")
-                    print("\\n".join(lines[max(0,i-5):min(len(lines),i+6)]))
+        p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s = p.read_text()
+        start = s.index("    void toggleLiveLandscapeFullscreen()")
+        end = s.index("    Button contentFullscreenButton;", start)
+        section = s[start:end]
+        lines = section.splitlines()
+        hits = [i for i, line in enumerate(lines) if "liveFullscreenButton.setText(" in line and "EXIT FULL SCREEN" in line]
+        assert len(hits) == 1, f"Expected one live fullscreen label, got {len(hits)}"
+        lines[hits[0]] = lines[hits[0]].split("liveFullscreenButton")[0] + "liveFullscreenButton.setVisibility(View.GONE);"
+        s = s[:start] + "\\n".join(lines) + "\\n" + s[end:]
+        p.write_text(s)
         PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
@@ -3625,5 +3630,5 @@ jobs:
     - name: Upload DESOSIRRI APK
       uses: actions/upload-artifact@v4
       with:
-        name: THE-DESOSIRRI-APK-9.7.2
+        name: THE-DESOSIRRI-APK-9.7.3
         path: app/build/outputs/apk/debug/app-debug.apk
