@@ -3740,7 +3740,7 @@ jobs:
         assert touch, 'Touch listener missing after controls insertion'
         pos=touch.end()
         section=section[:pos]+'''
-            if (!playbackLocked[0] && event.getActionMasked() == MotionEvent.ACTION_DOWN && (moviePlayback || currentEpisodePlayback)) {
+            if (!playbackLocked[0] && event.getActionMasked() == MotionEvent.ACTION_DOWN && (currentEpisodePlayback || (player != null && !player.isCurrentMediaItemLive()))) {
                 backTen.setVisibility(View.VISIBLE);
                 forwardTen.setVisibility(View.VISIBLE);
                 view.removeCallbacks(hideSeekButtons);
