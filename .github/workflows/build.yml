@@ -3783,37 +3783,17 @@ jobs:
         p.write_text(s)
         PY
 
-    - name: Inspect M3U and Xtream catalog integration
+    - name: Inspect shared catalog and M3U conversion points
       run: |
         python3 - <<'PY'
         from pathlib import Path
-        import re
         p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
-        s = p.read_text()
-        lines = s.splitlines()
-        print("=== M3U SCREEN SOURCE 4490-4875 ===")
-        for n in range(4490, min(4875, len(lines))):
-            print(f"{n+1}: {lines[n]}")
-        patterns = re.compile(r"m3u|playlist|xtream|openSection|currentItems|category|showHome|load.*url|parse.*url", re.I)
-        methods = list(re.finditer(r"(?m)^\\s*(?:public |private |protected )?(?:void|boolean|String|int|long|JSONArray|JSONObject|ArrayList<[^>]+>)\\s+(\\w+)\\s*\\([^;]*\\)\\s*\\{", s))
-        chosen = []
-        for m in methods:
-            name = m.group(1)
-            if patterns.search(name):
-                start = m.start()
-                nxt = re.search(r"(?m)^\\s*(?:public |private |protected )?(?:void|boolean|String|int|long|JSONArray|JSONObject|ArrayList<[^>]+>)\\s+\\w+\\s*\\(", s[m.end():])
-                end = m.end() + nxt.start() if nxt else len(s)
-                body = s[start:end]
-                if len(body) < 18000:
-                    chosen.append((name, body))
-        print("=== M3U / XTREAM METHODS ===")
-        for name, body in chosen:
-            print("\\n===== METHOD " + name + " =====")
-            print(body[:18000])
-        print("=== MAIN STATE FIELDS ===")
-        for i, line in enumerate(lines):
-            if re.search(r"m3u|playlist|xtream|currentSection|currentItems|JSONArray.*(live|movie|series)|ArrayList.*(live|movie|series)", line, re.I):
-                print(f"{i+1}: {line}")
+        lines = p.read_text().splitlines()
+        ranges = [(35,90),(1600,1695),(2020,2110),(2260,2535),(2675,2845),(4490,4705),(4800,4880)]
+        for start,end in ranges:
+            print(f"\\n===== SOURCE LINES {start}-{end} =====")
+            for n in range(start-1,min(end,len(lines))):
+                print(f"{n+1}: {lines[n]}")
         PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
