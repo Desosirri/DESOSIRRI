@@ -3800,7 +3800,7 @@ jobs:
         demoLp.topMargin = dp(9);
         root.addView(demoButton, demoLp);
         demoButton.setOnClickListener(v -> showDemoCatalog());
-""",1)
+        """,1)
         anchor='    void showLogin() {'
         assert s.count(anchor)==1
         method="""    void showDemoCatalog() {
@@ -3815,8 +3815,8 @@ jobs:
             .setMessage(language.equals("en") ? "Free demonstration videos by Blender Studio. No subscription required." : "Videos gratuitos de demostración de Blender Studio. No requiere suscripción.")
             .setItems(names, (dialog, index) -> playDemoVideo(names[index], urls[index]))
             .setNegativeButton(tr("Cerrar"), null).show();
-    }
-    void playDemoVideo(String name, String url) {
+            }
+            void playDemoVideo(String name, String url) {
         androidx.media3.exoplayer.ExoPlayer demoPlayer =
             new androidx.media3.exoplayer.ExoPlayer.Builder(this).build();
         androidx.media3.ui.PlayerView demoView = new androidx.media3.ui.PlayerView(this);
@@ -3835,8 +3835,8 @@ jobs:
         demoPlayer.prepare();
         dialog.show();
         demoPlayer.play();
-    }
-"""
+            }
+        """
         s=s.replace(anchor,method+anchor,1)
         p.write_text(s)
         PY
