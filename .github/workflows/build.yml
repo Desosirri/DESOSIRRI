@@ -3693,11 +3693,16 @@ jobs:
         from pathlib import Path
         p=Path('app/src/main/java/com/desosirri/iptv/MainActivity.java')
         s=p.read_text()
-        start=s.index('    void configurePlayerView(PlayerView view)')
-        end=s.index('    void ',start+len('    void configurePlayerView(PlayerView view)'))
+        import re
+        method=re.search(r'void\s+configurePlayerView\(PlayerView view\)\s*\{',s)
+        assert method, 'Player method missing'
+        start=method.start()
+        next_method=re.search(r'\n    (?:void|private|public|protected)\s+\w+\s*\(',s[method.end():])
+        end=method.end()+next_method.start() if next_method else len(s)
         section=s[start:end]
-        anchor='        view.setOnTouchListener((v, event) -> {'
-        assert section.count(anchor)==1
+        touch=re.search(r'^[ \t]*view\.setOnTouchListener\(\(v,\s*event\)\s*->\s*\{',section,re.M)
+        assert touch, 'Touch listener missing'
+        anchor=touch.group(0)
         controls='''        TextView backTen = label("⏪ 10", 18);
         TextView forwardTen = label("10 ⏩", 18);
         TextView[] seekButtons = {backTen, forwardTen};
