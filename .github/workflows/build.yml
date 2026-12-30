@@ -3901,16 +3901,16 @@ jobs:
                 });
             }
         });
-        if (!m3uEntries.isEmpty()) renderM3UEntries();""",1)
-        s=s[:start]+part+s[end:]
-        helper="""    boolean isM3ULandscape() {
-        if (root != null && root.getWidth() > 0 && root.getHeight() > 0) {
-            return root.getWidth() > root.getHeight() * 1.15f;
+            if (!m3uEntries.isEmpty()) renderM3UEntries();""",1)
+            s=s[:start]+part+s[end:]
+            helper="""    boolean isM3ULandscape() {
+            if (root != null && root.getWidth() > 0 && root.getHeight() > 0) {
+                return root.getWidth() > root.getHeight() * 1.15f;
+            }
+            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+            return dm.widthPixels > dm.heightPixels * 1.15f;
         }
-        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-        return dm.widthPixels > dm.heightPixels * 1.15f;
-    }
-"""
+    """
         assert s.count("    void renderM3UEntries() {")==1
         s=s.replace("    void renderM3UEntries() {",helper+"    void renderM3UEntries() {",1)
         marker="    void renderM3UEntries() {"
