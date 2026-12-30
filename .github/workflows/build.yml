@@ -3805,7 +3805,7 @@ jobs:
         anchor='        if (!m3uEntries.isEmpty()) renderM3UEntries();'
         assert s.count(anchor)==1
         new="""
-        if (!m3uEntries.isEmpty()) {
+        if (!m3uEntries.isEmpty() && getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
             LinearLayout columns = new LinearLayout(this);
             columns.setOrientation(LinearLayout.HORIZONTAL);
             LinearLayout countries = new LinearLayout(this);
@@ -3822,8 +3822,32 @@ jobs:
             countries.addView(groupsScroll,new LinearLayout.LayoutParams(-1,0,1));
             java.util.TreeSet<String> names = new java.util.TreeSet<>();
             for(JSONObject item:m3uEntries) names.add(item.optString("category_name","Otros"));
+            java.util.function.Function<String,String> flagFor = name -> {
+                String n=java.text.Normalizer.normalize(name,java.text.Normalizer.Form.NFD).replaceAll("\\p{M}","").toUpperCase(java.util.Locale.ROOT);
+                if(n.matches(".*\\b(USA|US|ESTADOS UNIDOS|UNITED STATES)\\b.*")) return "🇺🇸";
+                if(n.matches(".*\\b(DOMINICANA|DOMINICAN REPUBLIC|RD)\\b.*")) return "🇩🇴";
+                if(n.contains("PUERTO RICO") || n.matches(".*\\bPR\\b.*")) return "🇵🇷";
+                if(n.contains("MEXICO") || n.matches(".*\\bMX\\b.*")) return "🇲🇽";
+                if(n.contains("ESPANA") || n.contains("SPAIN") || n.matches(".*\\bES\\b.*")) return "🇪🇸";
+                if(n.contains("COLOMBIA")) return "🇨🇴";
+                if(n.contains("VENEZUELA")) return "🇻🇪";
+                if(n.contains("ARGENTINA")) return "🇦🇷";
+                if(n.contains("CHILE")) return "🇨🇱";
+                if(n.contains("PERU")) return "🇵🇪";
+                if(n.contains("CANADA")) return "🇨🇦";
+                if(n.contains("CUBA")) return "🇨🇺";
+                if(n.contains("BRASIL") || n.contains("BRAZIL")) return "🇧🇷";
+                if(n.contains("ECUADOR")) return "🇪🇨";
+                if(n.contains("HONDURAS")) return "🇭🇳";
+                if(n.contains("GUATEMALA")) return "🇬🇹";
+                if(n.contains("NICARAGUA")) return "🇳🇮";
+                if(n.contains("COSTA RICA")) return "🇨🇷";
+                if(n.contains("PANAMA")) return "🇵🇦";
+                if(n.contains("EL SALVADOR")) return "🇸🇻";
+                return "🌐";
+            };
             for(String group:names) {
-                TextView entry=label(group,12);
+                TextView entry=label(flagFor.apply(group)+"  "+group,12);
                 entry.setTextColor(WHITE);
                 groups.addView(entry,match(dp(38)));
                 entry.setOnClickListener(v -> m3uSearchInput.setText(group));
