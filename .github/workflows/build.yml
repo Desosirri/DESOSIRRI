@@ -3539,7 +3539,7 @@ jobs:
         p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
         s=p.read_text()
         import re
-        matches=list(re.finditer(r"void\\s+showPlaylists\\s*\\(\\s*\\)\\s*\\{",s))
+        matches=list(re.finditer(r"void\s+showPlaylists\s*\(\s*\)\s*\{",s))
         assert len(matches)==1, "Account menu not found: "+str(len(matches))
         new="""    void showPlaylists() {
         JSONArray saved = playlists();
