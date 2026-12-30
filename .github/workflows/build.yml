@@ -1,4 +1,4 @@
-name: Build THE DESOSIRRI APK 9.7.1 - CAMBIO RAPIDO DE CUENTAS
+name: Build THE DESOSIRRI APK 9.7.2 - CONTINUAR VIENDO
 'on':
   workflow_dispatch: null
   push:
@@ -3584,6 +3584,24 @@ jobs:
         assert "versionName '9.7.0'" in t and "versionCode 51" in t, "Unexpected version"
         g.write_text(t.replace("versionName '9.7.0'", "versionName '9.7.1'").replace("versionCode 51", "versionCode 52"))
         PY
+    - name: Put continue watching near the top of home
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        t = p.read_text()
+        call = "        addRecentWatchSection(content);"
+        anchor = '        TextView sectionTitle = label(language.equals("en") ? "EXPLORE" : "EXPLORAR", 12);'
+        assert t.count(call) == 1, "Recent watch section not found exactly once"
+        assert t.count(anchor) == 1, "Home section anchor not found exactly once"
+        t = t.replace(call + "\n", "", 1)
+        t = t.replace(anchor, call + "\n" + anchor, 1)
+        p.write_text(t)
+        g = Path("app/build.gradle")
+        v = g.read_text()
+        assert "versionName '9.7.1'" in v and "versionCode 52" in v, "Unexpected app version"
+        g.write_text(v.replace("versionName '9.7.1'", "versionName '9.7.2'").replace("versionCode 52", "versionCode 53"))
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
@@ -3595,5 +3613,5 @@ jobs:
     - name: Upload DESOSIRRI APK
       uses: actions/upload-artifact@v4
       with:
-        name: THE-DESOSIRRI-APK-9.7.1
+        name: THE-DESOSIRRI-APK-9.7.2
         path: app/build/outputs/apk/debug/app-debug.apk
