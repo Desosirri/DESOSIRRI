@@ -3876,6 +3876,30 @@ jobs:
         }
         """
         s=s.replace(anchor,new+anchor)
+        start=s.index("    void showM3U()")
+        end=s.index("    void renderM3UEntries()")
+        part=s[start:end]
+        part=part.replace("        baseScreen();", """        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xff100b1d);
+        setContentView(root);
+        applySystemInsets();""",1)
+        part=part.replace("            LinearLayout columns = new LinearLayout(this);", """            root.setTag("m3u_landscape_ready");
+            LinearLayout columns = new LinearLayout(this);""",1)
+        part=part.replace("            root.addView(columns,new LinearLayout.LayoutParams(-1,0,1));", """            View options = root.getChildAt(4);
+            if (options != null && options != m3uLoadPanel && options != status && options != m3uNowPlaying && options != playerView && options != fullscreen && options != listTitle && options != m3uSearchInput && options != scroll) {
+                root.removeView(options);
+                video.addView(options, match(dp(42)));
+            }
+            root.addView(columns,new LinearLayout.LayoutParams(-1,0,1));""",1)
+        s=s[:start]+part+s[end:]
+        marker="    void renderM3UEntries() {"
+        assert s.count(marker)==1
+        s=s.replace(marker,marker+"""
+        if (!m3uEntries.isEmpty() && getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && root != null && !"m3u_landscape_ready".equals(root.getTag())) {
+            showM3U();
+            return;
+        }""",1)
         p.write_text(s)
         PY
     - name: Build APK
