@@ -3823,12 +3823,12 @@ jobs:
             java.util.TreeSet<String> names = new java.util.TreeSet<>();
             for(JSONObject item:m3uEntries) names.add(item.optString("category_name","Otros"));
             java.util.function.Function<String,String> flagFor = name -> {
-                String n=java.text.Normalizer.normalize(name,java.text.Normalizer.Form.NFD).replaceAll("\\p{M}","").toUpperCase(java.util.Locale.ROOT);
-                if(n.matches(".*\\b(USA|US|ESTADOS UNIDOS|UNITED STATES)\\b.*")) return "🇺🇸";
-                if(n.matches(".*\\b(DOMINICANA|DOMINICAN REPUBLIC|RD)\\b.*")) return "🇩🇴";
-                if(n.contains("PUERTO RICO") || n.matches(".*\\bPR\\b.*")) return "🇵🇷";
-                if(n.contains("MEXICO") || n.matches(".*\\bMX\\b.*")) return "🇲🇽";
-                if(n.contains("ESPANA") || n.contains("SPAIN") || n.matches(".*\\bES\\b.*")) return "🇪🇸";
+                String n=java.text.Normalizer.normalize(name,java.text.Normalizer.Form.NFD).replaceAll("\\\\p{M}","").toUpperCase(java.util.Locale.ROOT);
+                if(n.matches(".*\\\\b(USA|US|ESTADOS UNIDOS|UNITED STATES)\\\\b.*")) return "🇺🇸";
+                if(n.matches(".*\\\\b(DOMINICANA|DOMINICAN REPUBLIC|RD)\\\\b.*")) return "🇩🇴";
+                if(n.contains("PUERTO RICO") || n.matches(".*\\\\bPR\\\\b.*")) return "🇵🇷";
+                if(n.contains("MEXICO") || n.matches(".*\\\\bMX\\\\b.*")) return "🇲🇽";
+                if(n.contains("ESPANA") || n.contains("SPAIN") || n.matches(".*\\\\bES\\\\b.*")) return "🇪🇸";
                 if(n.contains("COLOMBIA")) return "🇨🇴";
                 if(n.contains("VENEZUELA")) return "🇻🇪";
                 if(n.contains("ARGENTINA")) return "🇦🇷";
