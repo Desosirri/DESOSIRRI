@@ -3600,7 +3600,7 @@ jobs:
         g = Path("app/build.gradle")
         v = g.read_text()
         assert "versionName '9.7.1'" in v and "versionCode 52" in v, "Unexpected app version"
-        g.write_text(v.replace("versionName '9.7.1'", "versionName '9.7.7'").replace("versionCode 52", "versionCode 57"))
+        g.write_text(v.replace("versionName '9.7.1'", "versionName '9.7.7'").replace("versionCode 52", "versionCode 58"))
         PY
     - name: Hide fullscreen exit bars for TV movies and series
       shell: bash
