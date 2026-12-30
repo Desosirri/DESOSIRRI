@@ -3736,15 +3736,16 @@ jobs:
         });
         '''
         section=section.replace(anchor,controls+anchor,1)
-        anchor2='            if (playbackLocked[0]) return true;'
-        assert section.count(anchor2)==1
-        section=section.replace(anchor2,anchor2+'''
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && (moviePlayback || currentEpisodePlayback)) {
+        touch=re.search(r'view\.setOnTouchListener\(\(v,\s*event\)\s*->\s*\{',section)
+        assert touch, 'Touch listener missing after controls insertion'
+        pos=touch.end()
+        section=section[:pos]+'''
+            if (!playbackLocked[0] && event.getActionMasked() == MotionEvent.ACTION_DOWN && (moviePlayback || currentEpisodePlayback)) {
                 backTen.setVisibility(View.VISIBLE);
                 forwardTen.setVisibility(View.VISIBLE);
                 view.removeCallbacks(hideSeekButtons);
                 view.postDelayed(hideSeekButtons, 3000);
-            }''',1)
+            }'''+section[pos:]
         s=s[:start]+section+s[end:]
         p.write_text(s)
         PY
