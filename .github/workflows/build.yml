@@ -1,4 +1,4 @@
-name: Build THE DESOSIRRI APK 9.7.5 - CONTINUAR VIENDO
+name: Build THE DESOSIRRI APK 9.7.6 - CONTINUAR VIENDO
 'on':
   workflow_dispatch: null
   push:
@@ -3600,7 +3600,7 @@ jobs:
         g = Path("app/build.gradle")
         v = g.read_text()
         assert "versionName '9.7.1'" in v and "versionCode 52" in v, "Unexpected app version"
-        g.write_text(v.replace("versionName '9.7.1'", "versionName '9.7.5'").replace("versionCode 52", "versionCode 56"))
+        g.write_text(v.replace("versionName '9.7.1'", "versionName '9.7.6'").replace("versionCode 52", "versionCode 57"))
         PY
     - name: Hide fullscreen exit bars for TV movies and series
       shell: bash
@@ -3799,11 +3799,19 @@ jobs:
         LinearLayout.LayoutParams demoLp = match(dp(42));
         demoLp.bottomMargin = dp(4);
         root.addView(demoButton, demoLp);
-        demoButton.setOnClickListener(v -> showDemoCatalog());
+        demoButton.setOnClickListener(v -> {
+            demoMode = true;
+            currentAccount = "";
+            liveStreams = new ArrayList<>();
+            vodStreams = new ArrayList<>();
+            seriesStreams = new ArrayList<>();
+            showHome();
+        });
         """,1)
         anchor='    void showLogin() {'
         assert s.count(anchor)==1
-        method="""    void showDemoCatalog() {
+        method="""    boolean demoMode = false;
+    void showDemoCatalog() {
         String title = language.equals("en") ? "DESOSIRRI Demo" : "Demostración DESOSIRRI";
         String[] names = {"Big Buck Bunny", "Elephants Dream"};
         String[] urls = {
@@ -3838,6 +3846,10 @@ jobs:
             }
         """
         s=s.replace(anchor,method+anchor,1)
+        home='        addRecentWatchSection(content);'
+        assert s.count(home)==1
+        s=s.replace(home, '        if (demoMode) { addHomeQuickCard(content, "▶", "DEMO", "Videos gratuitos de prueba", 0xff8655ff, () -> showDemoCatalog()); } else { addRecentWatchSection(content); }',1)
+        s=s.replace('        addHomeRecommendations(content);','        if (!demoMode) addHomeRecommendations(content);',1)
         p.write_text(s)
         PY
     - name: Build APK
@@ -3851,5 +3863,5 @@ jobs:
     - name: Upload DESOSIRRI APK
       uses: actions/upload-artifact@v4
       with:
-        name: THE-DESOSIRRI-APK-9.7.5
+        name: THE-DESOSIRRI-APK-9.7.6
         path: app/build/outputs/apk/debug/app-debug.apk
