@@ -1,4 +1,4 @@
-name: Build THE DESOSIRRI APK 9.7.4 - CONTINUAR VIENDO
+name: Build THE DESOSIRRI APK 9.7.5 - CONTINUAR VIENDO
 'on':
   workflow_dispatch: null
   push:
@@ -3600,7 +3600,7 @@ jobs:
         g = Path("app/build.gradle")
         v = g.read_text()
         assert "versionName '9.7.1'" in v and "versionCode 52" in v, "Unexpected app version"
-        g.write_text(v.replace("versionName '9.7.1'", "versionName '9.7.4'").replace("versionCode 52", "versionCode 55"))
+        g.write_text(v.replace("versionName '9.7.1'", "versionName '9.7.5'").replace("versionCode 52", "versionCode 56"))
         PY
     - name: Hide fullscreen exit bars for TV movies and series
       shell: bash
@@ -3789,15 +3789,15 @@ jobs:
         from pathlib import Path
         p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
         s=p.read_text()
-        anchor='        playlists.setOnClickListener(v -> showPlaylists());'
+        anchor='        root.addView(heading, headingLp);'
         assert s.count(anchor)==1
         s=s.replace(anchor,anchor+"""
         Button demoButton = btn(language.equals("en") ? "▶   ENTER DEMO" : "▶   ENTRAR COMO DEMO");
         demoButton.setTextSize(14);
         demoButton.setTextColor(WHITE);
         demoButton.setBackground(outlined(0xff101a30, 0xff8655ff, 19));
-        LinearLayout.LayoutParams demoLp = match(dp(49));
-        demoLp.topMargin = dp(9);
+        LinearLayout.LayoutParams demoLp = match(dp(42));
+        demoLp.bottomMargin = dp(4);
         root.addView(demoButton, demoLp);
         demoButton.setOnClickListener(v -> showDemoCatalog());
         """,1)
@@ -3851,5 +3851,5 @@ jobs:
     - name: Upload DESOSIRRI APK
       uses: actions/upload-artifact@v4
       with:
-        name: THE-DESOSIRRI-APK-9.7.4
+        name: THE-DESOSIRRI-APK-9.7.5
         path: app/build/outputs/apk/debug/app-debug.apk
