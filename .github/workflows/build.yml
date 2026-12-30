@@ -3785,6 +3785,7 @@ jobs:
 
     - name: Unify M3U catalog and add app fullscreen setting
       run: |
+        python3 - <<'PY'
         from pathlib import Path
         p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
         s = p.read_text()
@@ -4072,6 +4073,7 @@ jobs:
         p.write_text(s)
         print("M3U shared catalog and app fullscreen patch applied")
         
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
