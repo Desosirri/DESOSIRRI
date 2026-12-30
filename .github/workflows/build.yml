@@ -3783,18 +3783,11 @@ jobs:
         p.write_text(s)
         PY
 
-    - name: Inspect shared catalog and M3U conversion points
-      run: |
-        python3 - <<'PY'
-        from pathlib import Path
-        p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
-        lines = p.read_text().splitlines()
-        ranges = [(35,90),(1600,1695),(2020,2110),(2260,2535),(2675,2845),(4490,4705),(4800,4880)]
-        for start,end in ranges:
-            print(f"\\n===== SOURCE LINES {start}-{end} =====")
-            for n in range(start-1,min(end,len(lines))):
-                print(f"{n+1}: {lines[n]}")
-        PY
+    - name: Save generated source for implementation
+      uses: actions/upload-artifact@v4
+      with:
+        name: desosirri-generated-source
+        path: app/src/main/java/com/desosirri/iptv/MainActivity.java
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
