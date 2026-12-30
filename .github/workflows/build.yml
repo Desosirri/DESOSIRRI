@@ -3783,6 +3783,63 @@ jobs:
         p.write_text(s)
         PY
 
+    - name: Add standalone demo access
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s=p.read_text()
+        anchor='        playlists.setOnClickListener(v -> showPlaylists());'
+        assert s.count(anchor)==1
+        s=s.replace(anchor,anchor+"""
+        Button demoButton = btn(language.equals("en") ? "▶   ENTER DEMO" : "▶   ENTRAR COMO DEMO");
+        demoButton.setTextSize(14);
+        demoButton.setTextColor(WHITE);
+        demoButton.setBackground(outlined(0xff101a30, 0xff8655ff, 19));
+        LinearLayout.LayoutParams demoLp = match(dp(49));
+        demoLp.topMargin = dp(9);
+        root.addView(demoButton, demoLp);
+        demoButton.setOnClickListener(v -> showDemoCatalog());
+""",1)
+        anchor='    void showLogin() {'
+        assert s.count(anchor)==1
+        method="""    void showDemoCatalog() {
+        String title = language.equals("en") ? "DESOSIRRI Demo" : "Demostración DESOSIRRI";
+        String[] names = {"Big Buck Bunny", "Elephants Dream"};
+        String[] urls = {
+            "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+            "https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"
+        };
+        new AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(language.equals("en") ? "Free demonstration videos by Blender Studio. No subscription required." : "Videos gratuitos de demostración de Blender Studio. No requiere suscripción.")
+            .setItems(names, (dialog, index) -> playDemoVideo(names[index], urls[index]))
+            .setNegativeButton(tr("Cerrar"), null).show();
+    }
+    void playDemoVideo(String name, String url) {
+        androidx.media3.exoplayer.ExoPlayer demoPlayer =
+            new androidx.media3.exoplayer.ExoPlayer.Builder(this).build();
+        androidx.media3.ui.PlayerView demoView = new androidx.media3.ui.PlayerView(this);
+        demoView.setPlayer(demoPlayer);
+        demoView.setUseController(true);
+        demoView.setMinimumHeight(dp(250));
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle(name + " — Blender Studio (CC BY 3.0)")
+            .setView(demoView)
+            .setNegativeButton(tr("Cerrar"), null).create();
+        dialog.setOnDismissListener(d -> {
+            demoView.setPlayer(null);
+            demoPlayer.release();
+        });
+        demoPlayer.setMediaItem(androidx.media3.common.MediaItem.fromUri(url));
+        demoPlayer.prepare();
+        dialog.show();
+        demoPlayer.play();
+    }
+"""
+        s=s.replace(anchor,method+anchor,1)
+        p.write_text(s)
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
