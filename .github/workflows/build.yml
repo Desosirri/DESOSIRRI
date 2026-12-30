@@ -3783,6 +3783,17 @@ jobs:
         p.write_text(s)
         PY
 
+    - name: Inspect M3U screen before safe redesign
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        import re
+        p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        lines = p.read_text().splitlines()
+        for i, line in enumerate(lines):
+            if re.search(r'(?:void|View)\s+\w*[Mm]3[uU]\w*\s*\(', line):
+                print(f"{i+1}: {line}")
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
