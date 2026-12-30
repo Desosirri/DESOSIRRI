@@ -3572,9 +3572,9 @@ jobs:
             })
             .setNeutralButton(language.equals("en") ? "Manage accounts" : "Administrar cuentas", (d,w) -> showPlaylistsManage())
             .setNegativeButton(tr("Cerrar"), null).show();
-    }
+        }
 
-    void showPlaylistsManage() {"""
+        void showPlaylistsManage() {"""
         s=s.replace(old,new,1)
         p.write_text(s)
         g=Path("app/build.gradle")
