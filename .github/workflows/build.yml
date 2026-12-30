@@ -3687,62 +3687,62 @@ jobs:
         p.write_text(s)
         PY
 
-            - name: Add visible ten second seek buttons
-              run: |
-                python3 - <<'PY'
-                from pathlib import Path
-                p=Path('app/src/main/java/com/desosirri/iptv/MainActivity.java')
-                s=p.read_text()
-                start=s.index('    void configurePlayerView(PlayerView view)')
-                end=s.index('    void ',start+len('    void configurePlayerView(PlayerView view)'))
-                section=s[start:end]
-                anchor='        view.setOnTouchListener((v, event) -> {'
-                assert section.count(anchor)==1
-                controls='''        TextView backTen = label("⏪ 10", 18);
-                TextView forwardTen = label("10 ⏩", 18);
-                TextView[] seekButtons = {backTen, forwardTen};
-                for (int i = 0; i < seekButtons.length; i++) {
-                    TextView seekButton = seekButtons[i];
-                    seekButton.setGravity(Gravity.CENTER);
-                    seekButton.setBackgroundColor(0xB0100B1D);
-                    seekButton.setClickable(true);
-                    seekButton.setVisibility(View.GONE);
-                    android.widget.FrameLayout.LayoutParams seekParams = new android.widget.FrameLayout.LayoutParams(dp(76), dp(52), Gravity.CENTER);
-                    seekParams.leftMargin = i == 0 ? -dp(100) : dp(100);
-                    view.addView(seekButton, seekParams);
-                }
-                Runnable hideSeekButtons = () -> {
-                    backTen.setVisibility(View.GONE);
-                    forwardTen.setVisibility(View.GONE);
-                };
-                backTen.setOnClickListener(button -> {
-                    if (!playbackLocked[0] && player != null) {
-                        player.seekTo(Math.max(0L, player.getCurrentPosition() - 10000L));
-                        view.removeCallbacks(hideSeekButtons);
-                        view.postDelayed(hideSeekButtons, 3000);
-                    }
-                });
-                forwardTen.setOnClickListener(button -> {
-                    if (!playbackLocked[0] && player != null) {
-                        player.seekTo(Math.min(player.getDuration() > 0 ? player.getDuration() : Long.MAX_VALUE, player.getCurrentPosition() + 10000L));
-                        view.removeCallbacks(hideSeekButtons);
-                        view.postDelayed(hideSeekButtons, 3000);
-                    }
-                });
-        '''
-                section=section.replace(anchor,controls+anchor,1)
-                anchor2='            if (playbackLocked[0]) return true;'
-                assert section.count(anchor2)==1
-                section=section.replace(anchor2,anchor2+'''
-                    if (event.getActionMasked() == MotionEvent.ACTION_DOWN && (moviePlayback || currentEpisodePlayback)) {
-                        backTen.setVisibility(View.VISIBLE);
-                        forwardTen.setVisibility(View.VISIBLE);
-                        view.removeCallbacks(hideSeekButtons);
-                        view.postDelayed(hideSeekButtons, 3000);
-                    }''',1)
-                s=s[:start]+section+s[end:]
-                p.write_text(s)
-                PY
+    - name: Add visible ten second seek buttons
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path('app/src/main/java/com/desosirri/iptv/MainActivity.java')
+        s=p.read_text()
+        start=s.index('    void configurePlayerView(PlayerView view)')
+        end=s.index('    void ',start+len('    void configurePlayerView(PlayerView view)'))
+        section=s[start:end]
+        anchor='        view.setOnTouchListener((v, event) -> {'
+        assert section.count(anchor)==1
+        controls='''        TextView backTen = label("⏪ 10", 18);
+        TextView forwardTen = label("10 ⏩", 18);
+        TextView[] seekButtons = {backTen, forwardTen};
+        for (int i = 0; i < seekButtons.length; i++) {
+            TextView seekButton = seekButtons[i];
+            seekButton.setGravity(Gravity.CENTER);
+            seekButton.setBackgroundColor(0xB0100B1D);
+            seekButton.setClickable(true);
+            seekButton.setVisibility(View.GONE);
+            android.widget.FrameLayout.LayoutParams seekParams = new android.widget.FrameLayout.LayoutParams(dp(76), dp(52), Gravity.CENTER);
+            seekParams.leftMargin = i == 0 ? -dp(100) : dp(100);
+            view.addView(seekButton, seekParams);
+        }
+        Runnable hideSeekButtons = () -> {
+            backTen.setVisibility(View.GONE);
+            forwardTen.setVisibility(View.GONE);
+        };
+        backTen.setOnClickListener(button -> {
+            if (!playbackLocked[0] && player != null) {
+                player.seekTo(Math.max(0L, player.getCurrentPosition() - 10000L));
+                view.removeCallbacks(hideSeekButtons);
+                view.postDelayed(hideSeekButtons, 3000);
+            }
+        });
+        forwardTen.setOnClickListener(button -> {
+            if (!playbackLocked[0] && player != null) {
+                player.seekTo(Math.min(player.getDuration() > 0 ? player.getDuration() : Long.MAX_VALUE, player.getCurrentPosition() + 10000L));
+                view.removeCallbacks(hideSeekButtons);
+                view.postDelayed(hideSeekButtons, 3000);
+            }
+        });
+    '''
+        section=section.replace(anchor,controls+anchor,1)
+        anchor2='            if (playbackLocked[0]) return true;'
+        assert section.count(anchor2)==1
+        section=section.replace(anchor2,anchor2+'''
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && (moviePlayback || currentEpisodePlayback)) {
+                backTen.setVisibility(View.VISIBLE);
+                forwardTen.setVisibility(View.VISIBLE);
+                view.removeCallbacks(hideSeekButtons);
+                view.postDelayed(hideSeekButtons, 3000);
+            }''',1)
+        s=s[:start]+section+s[end:]
+        p.write_text(s)
+        PY
 
     - name: Build APK
       run: gradle --no-daemon assembleDebug
