@@ -3602,6 +3602,18 @@ jobs:
         assert "versionName '9.7.1'" in v and "versionCode 52" in v, "Unexpected app version"
         g.write_text(v.replace("versionName '9.7.1'", "versionName '9.7.2'").replace("versionCode 52", "versionCode 53"))
         PY
+    - name: Inspect fullscreen controls for next fix
+      shell: bash
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        for p in Path("app/src/main").rglob("*.java"):
+            lines = p.read_text().splitlines()
+            for i, line in enumerate(lines):
+                if any(x in line.lower() for x in ["salir de pantalla completa", "exit fullscreen", "isfullscreen", "setfullscreen"]):
+                    print(f"\\n{p}:{i+1}")
+                    print("\\n".join(lines[max(0,i-5):min(len(lines),i+6)]))
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
