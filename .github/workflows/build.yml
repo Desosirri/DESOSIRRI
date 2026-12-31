@@ -4141,7 +4141,7 @@ jobs:
         p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
         s=p.read_text()
         old='TextView categoryItem = label(category,12);'
-        new='TextView categoryItem = label(m3uFlagFor(new JSONObject().put("category_name", category)) + "  " + category,12);'
+        new='TextView categoryItem = label(m3uFlagFor(new JSONObject(java.util.Collections.singletonMap("category_name", category))) + "  " + category,12);'
         assert s.count(old)==1, "Portrait category label missing"
         s=s.replace(old,new,1)
         assert new in s
