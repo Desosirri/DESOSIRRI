@@ -4062,6 +4062,56 @@ jobs:
         b=s.index("    void renderM3UEntries()",a)
         print(s[a:b])
         PY
+    - name: Improve verified portrait M3U category layout
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s=p.read_text()
+        start=s.index("    void showM3U()")
+        end=s.index("    void renderM3UEntries()",start)
+        part=s[start:end]
+        anchor='        if (!m3uEntries.isEmpty()) renderM3UEntries();'
+        assert part.count(anchor)==1, "M3U render anchor not unique"
+        replacement="""        if (!m3uEntries.isEmpty() && getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) {
+            LinearLayout portraitColumns = new LinearLayout(this);
+            portraitColumns.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout categories = new LinearLayout(this);
+            categories.setOrientation(LinearLayout.VERTICAL);
+            categories.setPadding(dp(4),dp(4),dp(4),dp(4));
+            TextView categoryTitle = label("CATEGORÍAS",11);
+            categoryTitle.setTextColor(WHITE);
+            categories.addView(categoryTitle,match(dp(30)));
+            ScrollView categoryScroll = new ScrollView(this);
+            LinearLayout categoryItems = new LinearLayout(this);
+            categoryItems.setOrientation(LinearLayout.VERTICAL);
+            categoryScroll.addView(categoryItems);
+            categories.addView(categoryScroll,new LinearLayout.LayoutParams(-1,0,1));
+            TextView all = label("Todas",12);
+            all.setTextColor(WHITE);
+            categoryItems.addView(all,match(dp(38)));
+            all.setOnClickListener(v -> m3uSearchInput.setText(""));
+            java.util.TreeSet<String> categoryNames = new java.util.TreeSet<>();
+            for (JSONObject item : m3uEntries) {
+                String category = item.optString("category_name","Otros").trim();
+                if (!category.isEmpty()) categoryNames.add(category);
+            }
+            for (String category : categoryNames) {
+                TextView categoryItem = label(category,12);
+                categoryItem.setTextColor(WHITE);
+                categoryItem.setMaxLines(2);
+                categoryItems.addView(categoryItem,match(dp(48)));
+                categoryItem.setOnClickListener(v -> m3uSearchInput.setText(category));
+            }
+            root.removeView(scroll);
+            portraitColumns.addView(categories,new LinearLayout.LayoutParams(0,-1,2));
+            portraitColumns.addView(scroll,new LinearLayout.LayoutParams(0,-1,3));
+            root.addView(portraitColumns,new LinearLayout.LayoutParams(-1,0,1));
+        }
+        if (!m3uEntries.isEmpty()) renderM3UEntries();"""
+        part=part.replace(anchor,replacement,1)
+        p.write_text(s[:start]+part+s[end:])
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
