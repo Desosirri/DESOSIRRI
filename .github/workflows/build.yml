@@ -4128,14 +4128,7 @@ jobs:
         part=s[start:end]
         fallback='        return "\\uD83C\\uDF10";'
         assert part.count(fallback)==1, "Flag fallback missing"
-        code='''        java.util.regex.Matcher codeMatcher = java.util.regex.Pattern.compile("(?i)(?:^|[^A-Z])(?:US|USA|DO|PR|MX|ES|CO|VE|AR|CL|PE|CA|CU|BR|EC|HN|GT|NI|PA|PY|UY|BO|GB|UK|FR|DE|IT|PT)(?:[^A-Z]|$)").matcher(n);
-        if (codeMatcher.find()) {
-            String code=codeMatcher.group().replaceAll("[^A-Za-z]","").toUpperCase(java.util.Locale.ROOT);
-            if (code.equals("USA")) code="US";
-            if (code.equals("UK")) code="GB";
-            return new String(Character.toChars(0x1F1E6+code.charAt(0)-'A')) + new String(Character.toChars(0x1F1E6+code.charAt(1)-'A'));
-        }
-'''
+        code="        java.util.regex.Matcher codeMatcher = java.util.regex.Pattern.compile(\"(?i)(?:^|[^A-Z])(?:US|USA|DO|PR|MX|ES|CO|VE|AR|CL|PE|CA|CU|BR|EC|HN|GT|NI|PA|PY|UY|BO|GB|UK|FR|DE|IT|PT)(?:[^A-Z]|$)\").matcher(n);\n        if (codeMatcher.find()) {\n            String code=codeMatcher.group().replaceAll(\"[^A-Za-z]\",\"\").toUpperCase(java.util.Locale.ROOT);\n            if (code.equals(\"USA\")) code=\"US\";\n            if (code.equals(\"UK\")) code=\"GB\";\n            return new String(Character.toChars(0x1F1E6+code.charAt(0)-'A')) + new String(Character.toChars(0x1F1E6+code.charAt(1)-'A'));\n        }\n"
         part=part.replace(fallback,code+fallback,1)
         s=s[:start]+part+s[end:]
         p.write_text(s)
