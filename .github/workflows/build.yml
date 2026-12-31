@@ -4530,18 +4530,18 @@ jobs:
             playUrl(url, name);
         });''')
         change('void rememberM3U(String url) {', '''JSONObject lastM3UChannel() {
-    JSONArray recent = recentM3U();
-    if (recent.length() == 0) return null;
-    String url = recent.optString(0, "");
-    for (JSONObject item : m3uEntries) {
+            JSONArray recent = recentM3U();
+            if (recent.length() == 0) return null;
+            String url = recent.optString(0, "");
+            for (JSONObject item : m3uEntries) {
         if (url.equals(item.optString("direct_source", "")) && !url.isEmpty() && !(blockAdultContent && isAdultContent(item))) return item;
-    }
-    return null;
-}
-void rememberM3U(String url) {''')
+            }
+            return null;
+        }
+        void rememberM3U(String url) {''')
         change('    video.addView(m3uNowPlaying,match(dp(28)));', '''    video.addView(m3uNowPlaying,match(dp(28)));
-    root.removeView(resumeM3U);
-    video.addView(resumeM3U,match(dp(38)));''')
+            root.removeView(resumeM3U);
+            video.addView(resumeM3U,match(dp(38)));''')
         p.write_text(s)
         PY
     - name: Export generated Java source for safe review
