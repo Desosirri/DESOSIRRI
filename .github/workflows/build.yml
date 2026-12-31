@@ -3859,7 +3859,7 @@ jobs:
             LinearLayout video = new LinearLayout(this);
             video.setOrientation(LinearLayout.VERTICAL);
             video.setPadding(dp(8),dp(8),dp(8),dp(8));
-            LinearLayout.LayoutParams a=new LinearLayout.LayoutParams(0,-1,1);
+            LinearLayout.LayoutParams a=new LinearLayout.LayoutParams(0,-1,2);
             LinearLayout.LayoutParams b=new LinearLayout.LayoutParams(0,-1,2);
             LinearLayout.LayoutParams c=new LinearLayout.LayoutParams(0,-1,3);
             columns.addView(countries,a);
