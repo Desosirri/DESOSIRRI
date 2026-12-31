@@ -4011,6 +4011,23 @@ jobs:
         p.write_text(s)
         print("M3U country flags added.")
         PY
+    - name: Diagnose actual M3U channel rows
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        import re
+        s=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java").read_text()
+        start=s.index("    void renderM3UEntries()")
+        tail=s[start:]
+        end=re.search(r'(?m)^    (?:public |private |protected )?(?:void|boolean|String|int|View|JSONObject|ArrayList)\\s+\\w+\\s*\\(',tail[40:])
+        block=tail[:40+end.start()] if end else tail[:16000]
+        print("M3U_RENDERER_SOURCE_BEGIN")
+        print(block)
+        print("M3U_RENDERER_SOURCE_END")
+        for i,line in enumerate(s.splitlines()):
+            if ("channel" in line.lower() or "m3uEntries" in line) and ("TextView" in line or "label(" in line or "optString" in line or "addView" in line):
+                print(f"ROW {i+1}: {line}")
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
