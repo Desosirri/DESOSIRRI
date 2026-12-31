@@ -4384,6 +4384,33 @@ jobs:
         p.write_text(s)
         print("M3U search and selected category are now restored per profile.")
         PY
+    - name: Add quick clear button to M3U search
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s = p.read_text()
+        old = '        root.addView(m3uSearchInput, match(dp(44)));'
+        new = chr(10).join([
+            '        LinearLayout searchRow = new LinearLayout(this);',
+            '        searchRow.setOrientation(LinearLayout.HORIZONTAL);',
+            '        searchRow.addView(m3uSearchInput, new LinearLayout.LayoutParams(0, dp(44), 1));',
+            '        Button clearM3USearch = btn("✕");',
+            '        clearM3USearch.setContentDescription("Borrar búsqueda");',
+            '        LinearLayout.LayoutParams clearSearchLp = new LinearLayout.LayoutParams(dp(48), dp(44));',
+            '        clearSearchLp.leftMargin = dp(6);',
+            '        searchRow.addView(clearM3USearch, clearSearchLp);',
+            '        clearM3USearch.setOnClickListener(v -> {',
+            '            m3uSearchInput.setText("");',
+            '            m3uSearchInput.clearFocus();',
+            '            ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(m3uSearchInput.getWindowToken(), 0);',
+            '        });',
+            '        root.addView(searchRow, match(dp(44)));'
+        ])
+        assert s.count(old) == 1, "M3U search layout anchor missing"
+        s = s.replace(old, new, 1)
+        p.write_text(s)
+        PY
     - name: Export generated Java source for safe review
       uses: actions/upload-artifact@v4
       with:
