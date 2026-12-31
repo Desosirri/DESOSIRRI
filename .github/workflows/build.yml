@@ -4134,6 +4134,19 @@ jobs:
         p.write_text(s)
         print("Verified separate emoji TextView in active M3U channel renderer")
         PY
+    - name: Apply country flags to visible portrait M3U categories
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s=p.read_text()
+        old='TextView categoryItem = label(category,12);'
+        new='TextView categoryItem = label(m3uFlagFor(new JSONObject().put("category_name", category)) + "  " + category,12);'
+        assert s.count(old)==1, "Portrait category label missing"
+        s=s.replace(old,new,1)
+        assert new in s
+        p.write_text(s)
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
