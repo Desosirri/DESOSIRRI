@@ -4507,6 +4507,43 @@ jobs:
         s = s.replace(old, new, 1)
         p.write_text(s)
         PY
+    - name: Add M3U last channel shortcut
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s=p.read_text()
+        def change(a,b):
+            global s
+            assert s.count(a)==1, a
+            s=s.replace(a,b,1)
+        change('        root.addView(m3uNowPlaying, match(dp(28)));', '''        root.addView(m3uNowPlaying, match(dp(28)));
+        Button resumeM3U = btn("▶ CONTINUAR ÚLTIMO CANAL");
+        resumeM3U.setTextSize(11);
+        root.addView(resumeM3U, match(dp(38)));
+        resumeM3U.setOnClickListener(v -> {
+            JSONObject last = lastM3UChannel();
+            if (last == null) { android.widget.Toast.makeText(this, "Todavía no hay un último canal en esta lista", android.widget.Toast.LENGTH_SHORT).show(); return; }
+            String url = last.optString("direct_source", "");
+            String name = last.optString("name", "Canal");
+            m3uNowPlaying.setText("REPRODUCIENDO: " + name);
+            playUrl(url, name);
+        });''')
+        change('void rememberM3U(String url) {', '''JSONObject lastM3UChannel() {
+    JSONArray recent = recentM3U();
+    if (recent.length() == 0) return null;
+    String url = recent.optString(0, "");
+    for (JSONObject item : m3uEntries) {
+        if (url.equals(item.optString("direct_source", "")) && !url.isEmpty() && !(blockAdultContent && isAdultContent(item))) return item;
+    }
+    return null;
+}
+void rememberM3U(String url) {''')
+        change('    video.addView(m3uNowPlaying,match(dp(28)));', '''    video.addView(m3uNowPlaying,match(dp(28)));
+    root.removeView(resumeM3U);
+    video.addView(resumeM3U,match(dp(38)));''')
+        p.write_text(s)
+        PY
     - name: Export generated Java source for safe review
       uses: actions/upload-artifact@v4
       with:
