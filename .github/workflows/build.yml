@@ -4109,7 +4109,8 @@ jobs:
             root.addView(portraitColumns,new LinearLayout.LayoutParams(-1,0,1));
         }
         if (!m3uEntries.isEmpty()) renderM3UEntries();"""
-        pos=part.rfind(anchor)\n        part=part[:pos]+replacement+part[pos+len(anchor):]
+        pos=part.rfind(anchor)
+        part=part[:pos]+replacement+part[pos+len(anchor):]
         p.write_text(s[:start]+part+s[end:])
         PY
     - name: Build APK
