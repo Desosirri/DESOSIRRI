@@ -4216,6 +4216,12 @@ jobs:
         p.write_text(s)
         print("Portrait M3U categories widened and labels cleaned.")
         PY
+    - name: Export generated Java source for safe review
+      uses: actions/upload-artifact@v4
+      with:
+        name: DESOSIRRI-SOURCE-REVIEW
+        path: app/src/main/java/com/desosirri/iptv/MainActivity.java
+        retention-days: 1
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
