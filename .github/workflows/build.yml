@@ -4411,6 +4411,54 @@ jobs:
         s = s.replace(old, new, 1)
         p.write_text(s)
         PY
+    - name: Improve M3U counters, favorites and sorting
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s = p.read_text()
+        old = "    EditText m3uSearchInput;"
+        new = "    EditText m3uSearchInput;\n    boolean m3uFavoritesOnly = false;\n    boolean m3uAlphabetical = false;"
+        assert s.count(old) == 1, "Patch anchor missing: " + old[:90]
+        s = s.replace(old, new, 1)
+        old = "        searchRow.addView(clearM3USearch, clearSearchLp);"
+        new = "        searchRow.addView(clearM3USearch, clearSearchLp);\n        Button favFilter = btn(\"☆\");\n        favFilter.setTextSize(16);\n        favFilter.setContentDescription(\"Solo favoritos\");\n        searchRow.addView(favFilter, new LinearLayout.LayoutParams(dp(44), dp(44)));\n        Button sortM3U = btn(\"A↕Z\");\n        sortM3U.setTextSize(11);\n        sortM3U.setContentDescription(\"Ordenar canales\");\n        searchRow.addView(sortM3U, new LinearLayout.LayoutParams(dp(52), dp(44)));\n        favFilter.setText(m3uFavoritesOnly ? \"★\" : \"☆\");\n        sortM3U.setText(m3uAlphabetical ? \"A→Z\" : \"A↕Z\");\n        favFilter.setOnClickListener(v -> { m3uFavoritesOnly = !m3uFavoritesOnly; favFilter.setText(m3uFavoritesOnly ? \"★\" : \"☆\"); renderM3UEntries(); });\n        sortM3U.setOnClickListener(v -> { m3uAlphabetical = !m3uAlphabetical; sortM3U.setText(m3uAlphabetical ? \"A→Z\" : \"A↕Z\"); renderM3UEntries(); });"
+        assert s.count(old) == 1, "Patch anchor missing: " + old[:90]
+        s = s.replace(old, new, 1)
+        old = "new View[]{listTitle,m3uSearchInput,scroll}"
+        new = "new View[]{listTitle,searchRow,scroll}"
+        assert s.count(old) == 1, "Patch anchor missing: " + old[:90]
+        s = s.replace(old, new, 1)
+        old = "channels.addView(m3uSearchInput,match(dp(44)));"
+        new = "channels.addView(searchRow,match(dp(44)));"
+        assert s.count(old) == 1, "Patch anchor missing: " + old[:90]
+        s = s.replace(old, new, 1)
+        old = "TextView entry=label(flagFor.apply(group)+\"  \"+group,12);"
+        new = "TextView entry=label(flagFor.apply(group)+\"  \"+group+\" (\"+countM3UCategory(group)+\")\",12);"
+        assert s.count(old) == 1, "Patch anchor missing: " + old[:90]
+        s = s.replace(old, new, 1)
+        old = "TextView categoryItem = label(category,11);"
+        new = "TextView categoryItem = label(category+\" (\"+countM3UCategory(category)+\")\",11);"
+        assert s.count(old) == 1, "Patch anchor missing: " + old[:90]
+        s = s.replace(old, new, 1)
+        old = "        for (JSONObject item : m3uEntries) {\n            if (blockAdultContent && isAdultContent(item)) continue;"
+        new = "        java.util.ArrayList<JSONObject> orderedM3U = new java.util.ArrayList<>(m3uEntries);\n        if (m3uAlphabetical) java.util.Collections.sort(orderedM3U, (a,b) -> a.optString(\"name\", \"\").compareToIgnoreCase(b.optString(\"name\", \"\")));\n        for (JSONObject item : orderedM3U) {\n            if (blockAdultContent && isAdultContent(item)) continue;\n            if (m3uFavoritesOnly && !isFavorite(favoriteKey(\"m3u\", item.optString(\"direct_source\", \"\")))) continue;"
+        assert s.count(old) == 1, "Patch anchor missing: " + old[:90]
+        s = s.replace(old, new, 1)
+        old = "if (count != null) count.setText(\"Canales encontrados: \" + visibleM3U + \" / \" + m3uEntries.size());"
+        new = "if (count != null) count.setText((m3uFavoritesOnly ? \"Favoritos: \" : \"Canales: \") + visibleM3U + \" / \" + m3uEntries.size());"
+        assert s.count(old) == 1, "Patch anchor missing: " + old[:90]
+        s = s.replace(old, new, 1)
+        old = "star.setOnClickListener(v -> toggleFavorite(favKey, selectedName, streamUrl, star));"
+        new = "star.setOnClickListener(v -> { toggleFavorite(favKey, selectedName, streamUrl, star); if (m3uFavoritesOnly) renderM3UEntries(); });"
+        assert s.count(old) == 1, "Patch anchor missing: " + old[:90]
+        s = s.replace(old, new, 1)
+        old = "void renderM3UEntries() {"
+        new = "int countM3UCategory(String category) {\n    int total = 0;\n    for (JSONObject item : m3uEntries) {\n        if (blockAdultContent && isAdultContent(item)) continue;\n        if (category.equalsIgnoreCase(item.optString(\"category_name\", \"Otros\").trim())) total++;\n    }\n    return total;\n}\nvoid renderM3UEntries() {"
+        assert s.count(old) == 1, "Patch anchor missing: " + old[:90]
+        s = s.replace(old, new, 1)
+        p.write_text(s)
+        PY
     - name: Export generated Java source for safe review
       uses: actions/upload-artifact@v4
       with:
