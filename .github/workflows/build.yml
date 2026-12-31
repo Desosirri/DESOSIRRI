@@ -4306,6 +4306,52 @@ jobs:
         p.write_text(s)
         print("M3U category highlight and channel text polish applied.")
         PY
+    - name: Remember M3U URL and reload it when reopening the M3U section
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s = p.read_text()
+        field = '    boolean m3uAutoLoadAttempted = false;'
+        anchor = '    String m3uXmltvUrl = "";'
+        assert s.count(anchor) == 1, "M3U XMLTV field not found uniquely"
+        assert field not in s, "M3U auto-load field already exists"
+        s = s.replace(anchor, anchor + "\\n" + field, 1)
+        old = '        EditText urlInput = field("Pega aquí tu URL M3U (http:// o https://)", false);'
+        new = '''        String savedM3UUrl = getPreferences(0).getString(profileKey("m3u_url"), "");
+        m3uXmltvUrl = getPreferences(0).getString(profileKey("m3u_xmltv_url"), m3uXmltvUrl);
+        EditText urlInput = field("Pega aquí tu URL M3U (http:// o https://)", false);
+        urlInput.setText(savedM3UUrl);'''
+        assert s.count(old) == 1, "M3U URL input anchor not found uniquely"
+        s = s.replace(old, new, 1)
+        old = '''            m3uXmltvUrl = xmltvInput.getText().toString().trim();
+            if (!(url.startsWith("http://") || url.startsWith("https://"))) {'''
+        new = '''            m3uXmltvUrl = xmltvInput.getText().toString().trim();
+            if (!(url.startsWith("http://") || url.startsWith("https://"))) {'''
+        assert s.count(old) == 1, "M3U load button validation block not found"
+        s = s.replace(old, new, 1)
+        old = '''            loadM3UFromUrl(url);
+        });'''
+        new = '''            getPreferences(0).edit()
+                .putString(profileKey("m3u_url"), url)
+                .putString(profileKey("m3u_xmltv_url"), m3uXmltvUrl)
+                .apply();
+            m3uAutoLoadAttempted = true;
+            loadM3UFromUrl(url);
+        });'''
+        assert s.count(old) == 1, "M3U URL load call not found uniquely"
+        s = s.replace(old, new, 1)
+        anchor = '        m3uSearchInput.addTextChangedListener(new TextWatcher()'
+        assert s.count(anchor) == 1, "M3U search listener anchor not found"
+        auto = '''        if (m3uEntries.isEmpty() && !savedM3UUrl.trim().isEmpty() && !m3uAutoLoadAttempted) {
+            m3uAutoLoadAttempted = true;
+            loadM3UFromUrl(savedM3UUrl.trim());
+        }
+'''
+        s = s.replace(anchor, auto + anchor, 1)
+        p.write_text(s)
+        print("Saved M3U URL and XMLTV URL per profile; automatic reload on entering M3U enabled.")
+        PY
     - name: Export generated Java source for safe review
       uses: actions/upload-artifact@v4
       with:
