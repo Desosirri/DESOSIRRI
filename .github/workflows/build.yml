@@ -4027,7 +4027,7 @@ jobs:
         m=matches[0]
         indent,args=m.group(1),m.group(2)
         args=args.replace('m3uFlagFor(item) + "  " + ', '')
-        replacement=indent+'TextView channelText = label('+args+', 13);'+indent+'TextView countryFlag = label(m3uFlagFor(item), 24);'+indent+'countryFlag.setGravity(Gravity.CENTER);'+indent+'row.addView(countryFlag, new LinearLayout.LayoutParams(dp(42), dp(44)));'+indent+'countryFlag.setOnClickListener(v -> channelText.performClick());'
+        replacement=indent+'TextView channelText = label('+args+', 12);'+indent+'channelText.setMaxLines(2);'+indent+'channelText.setEllipsize(android.text.TextUtils.TruncateAt.END);'+indent+'row.setMinimumHeight(dp(52));'+indent+'TextView countryFlag = label(m3uFlagFor(item), 20);'+indent+'countryFlag.setGravity(Gravity.CENTER);'+indent+'row.addView(countryFlag, 0, new LinearLayout.LayoutParams(dp(32), dp(44)));'+indent+'countryFlag.setOnClickListener(v -> channelText.performClick());'
         part=part[:m.start()]+replacement+part[m.end():]
         p.write_text(s[:start]+part+s[end:])
         PY
