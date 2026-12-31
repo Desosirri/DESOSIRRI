@@ -4507,6 +4507,26 @@ jobs:
         s = s.replace(old, new, 1)
         p.write_text(s)
         PY
+    - name: Add M3U recent history and polish
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s=p.read_text()
+        pairs=[
+        ('    boolean m3uFavoritesOnly = false;', '    boolean m3uFavoritesOnly = false;\n    boolean m3uRecentOnly = false;'),
+        ('        favFilter.setOnClickListener(v -> { m3uFavoritesOnly = !m3uFavoritesOnly; favFilter.setText(m3uFavoritesOnly ? "★" : "☆"); renderM3UEntries(); });','        Button recentM3U = btn("↻");\n        recentM3U.setContentDescription("Canales recientes");\n        searchRow.addView(recentM3U, new LinearLayout.LayoutParams(dp(44), dp(44)));\n        recentM3U.setText(m3uRecentOnly ? "●" : "↻");\n        recentM3U.setOnClickListener(v -> { m3uRecentOnly = !m3uRecentOnly; if (m3uRecentOnly) { m3uFavoritesOnly = false; favFilter.setText("☆"); } recentM3U.setText(m3uRecentOnly ? "●" : "↻"); renderM3UEntries(); });\n        favFilter.setOnClickListener(v -> { m3uFavoritesOnly = !m3uFavoritesOnly; if (m3uFavoritesOnly) { m3uRecentOnly = false; recentM3U.setText("↻"); } favFilter.setText(m3uFavoritesOnly ? "★" : "☆"); renderM3UEntries(); });'),
+        ('        if (m3uAlphabetical) java.util.Collections.sort(orderedM3U, (a,b) -> a.optString("name", "").compareToIgnoreCase(b.optString("name", "")));','        if (m3uRecentOnly) { JSONArray recent = m3uRecentUrls(); java.util.Collections.sort(orderedM3U, (a,b) -> Integer.compare(recentIndex(recent,a.optString("direct_source","")), recentIndex(recent,b.optString("direct_source","")))); }\n        else if (m3uAlphabetical) java.util.Collections.sort(orderedM3U, (a,b) -> a.optString("name", "").compareToIgnoreCase(b.optString("name", "")));'),
+        ('            if (m3uFavoritesOnly && !isFavorite(favoriteKey("m3u", item.optString("direct_source", "")))) continue;','            if (m3uFavoritesOnly && !isFavorite(favoriteKey("m3u", item.optString("direct_source", "")))) continue;\n            if (m3uRecentOnly && recentIndex(m3uRecentUrls(), item.optString("direct_source","")) >= m3uRecentUrls().length()) continue;'),
+        ('                playUrl(streamUrl, selectedName);','                rememberM3UChannel(streamUrl);\n                playUrl(streamUrl, selectedName);'),
+        ('row.setBackground(outlined(0xff101a30, 0xff385b9a, 10));','row.setBackground(outlined(0xff171128, 0xff49376c, 12));'),
+        ('void renderM3UEntries() {','JSONArray m3uRecentUrls() {\n    try { return new JSONArray(getPreferences(0).getString(profileKey("m3u_recent"), "[]")); } catch(Exception e) { return new JSONArray(); }\n}\nint recentIndex(JSONArray a, String url) {\n    if (url.isEmpty()) return a.length();\n    for(int i=0;i<a.length();i++) if(url.equals(a.optString(i))) return i;\n    return a.length();\n}\nvoid rememberM3UChannel(String url) {\n    if(url.isEmpty()) return;\n    JSONArray old=m3uRecentUrls(), next=new JSONArray();\n    next.put(url);\n    for(int i=0;i<old.length() && next.length()<30;i++) if(!url.equals(old.optString(i))) next.put(old.optString(i));\n    getPreferences(0).edit().putString(profileKey("m3u_recent"),next.toString()).apply();\n}\nvoid renderM3UEntries() {')
+        ]
+        for old,new in pairs:
+            assert s.count(old)==1, "Anchor missing: "+old[:90]
+            s=s.replace(old,new,1)
+        p.write_text(s)
+        PY
     - name: Export generated Java source for safe review
       uses: actions/upload-artifact@v4
       with:
