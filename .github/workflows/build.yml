@@ -4351,6 +4351,39 @@ jobs:
         p.write_text(s)
         print("Saved M3U URL per profile and enabled automatic reload.")
         PY
+    - name: Remember M3U category and search per profile
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s = p.read_text()
+        old = '        String savedM3UUrl = getPreferences(0).getString(profileKey("m3u_url"), "");'
+        new = old + chr(10) + '        String savedM3USearch = getPreferences(0).getString(profileKey("m3u_search"), "");'
+        assert s.count(old) == 1, "Saved M3U URL anchor missing"
+        s = s.replace(old, new, 1)
+        old = '        m3uSearchInput = field("Buscar canal...", false);'
+        new = old + chr(10) + '        m3uSearchInput.setText(savedM3USearch);'
+        assert s.count(old) == 1, "M3U search field anchor missing"
+        s = s.replace(old, new, 1)
+        old = '            @Override public void onTextChanged(CharSequence s, int st, int before, int count) { renderM3UEntries(); }'
+        new = '            @Override public void onTextChanged(CharSequence s, int st, int before, int count) {' + chr(10) + '                getPreferences(0).edit().putString(profileKey("m3u_search"), s.toString()).apply();' + chr(10) + '                renderM3UEntries();' + chr(10) + '            }'
+        assert s.count(old) == 1, "M3U search change listener anchor missing"
+        s = s.replace(old, new, 1)
+        old = '        styleM3UCategoryItem(entry, false);'
+        new = '        styleM3UCategoryItem(entry, group.equals(savedM3USearch));'
+        assert s.count(old) == 1, "Landscape category style anchor missing"
+        s = s.replace(old, new, 1)
+        old = '    styleM3UCategoryItem(all, true);'
+        new = '    styleM3UCategoryItem(all, savedM3USearch.isEmpty());'
+        assert s.count(old) == 1, "All categories style anchor missing"
+        s = s.replace(old, new, 1)
+        old = '        styleM3UCategoryItem(categoryItem, false);'
+        new = '        styleM3UCategoryItem(categoryItem, category.equals(savedM3USearch));'
+        assert s.count(old) == 1, "Portrait category style anchor missing"
+        s = s.replace(old, new, 1)
+        p.write_text(s)
+        print("M3U search and selected category are now restored per profile.")
+        PY
     - name: Export generated Java source for safe review
       uses: actions/upload-artifact@v4
       with:
