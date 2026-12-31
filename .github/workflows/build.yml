@@ -4020,7 +4020,7 @@ jobs:
         start=s.index("    void renderM3UEntries()")
         end=s.index("    JSONArray playlists()",start)
         part=s[start:end]
-        old='TextView channelText = label("▶  " + name + "\\n" + group, 13);'
+        old=r'TextView channelText = label("▶  " + name + "\\n" + group, 13);'
         new='''TextView channelText = label(name + "\\n" + group, 13);
             TextView countryFlag = label(m3uFlagFor(item), 24);
             countryFlag.setGravity(Gravity.CENTER);
