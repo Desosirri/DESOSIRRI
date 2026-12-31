@@ -4147,6 +4147,41 @@ jobs:
         assert new in s
         p.write_text(s)
         PY
+    - name: Preserve M3U country metadata and improve portrait layout
+      run: |
+        from pathlib import Path
+        p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s=p.read_text()
+        old="        String tvgId = \"\";"
+        new="        String tvgId = \"\";\n        String country = \"\";"
+        assert s.count(old)==1, "Expected unique anchor: "+old
+        s=s.replace(old,new,1)
+        old="                hasInfo = true;"
+        new="                java.util.regex.Matcher cm = java.util.regex.Pattern.compile(\"(?:tvg-country|country|tvg_country)\\\\s*=\\\\s*[\\\"']([^\\\"']+)[\\\"']\", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(line);\n                country = cm.find() ? cm.group(1).trim() : \"\";\n                hasInfo = true;"
+        assert s.count(old)==1, "Expected unique anchor: "+old
+        s=s.replace(old,new,1)
+        old="                item.put(\"tvg_id\", tvgId);"
+        new="                item.put(\"tvg_id\", tvgId);\n                item.put(\"tvg-country\", country);"
+        assert s.count(old)==1, "Expected unique anchor: "+old
+        s=s.replace(old,new,1)
+        old="    String m3uFlagFor(JSONObject item) {"
+        new="    String m3uCountryCode(String raw) {\n        if (raw == null) return \"\";\n        String value = raw.trim().toUpperCase(Locale.ROOT);\n        if (value.matches(\"[A-Z]{2}\")) return value.equals(\"UK\") ? \"GB\" : value;\n        String[][] aliases = {{\"USA\",\"US\"},{\"UNITED STATES\",\"US\"},{\"ESTADOS UNIDOS\",\"US\"},{\"UK\",\"GB\"},{\"UNITED KINGDOM\",\"GB\"},{\"REINO UNIDO\",\"GB\"},{\"ESPAÑA\",\"ES\"},{\"SPAIN\",\"ES\"},{\"MÉXICO\",\"MX\"},{\"DOMINICANA\",\"DO\"},{\"PUERTO RICO\",\"PR\"}};\n        for (String[] pair : aliases) if (value.equals(pair[0])) return pair[1];\n        for (String code : Locale.getISOCountries()) {\n            Locale locale = new Locale(\"\", code);\n            if (value.equals(locale.getDisplayCountry(Locale.US).toUpperCase(Locale.ROOT)) || value.equals(locale.getDisplayCountry(new Locale(\"es\")).toUpperCase(Locale.ROOT))) return code;\n        }\n        return \"\";\n    }\n    String m3uCountryFlag(String code) {\n        if (code.length() != 2) return \"\";\n        return new String(Character.toChars(0x1F1E6 + code.charAt(0) - 'A')) + new String(Character.toChars(0x1F1E6 + code.charAt(1) - 'A'));\n    }\n    String m3uFlagFor(JSONObject item) {\n        String code = m3uCountryCode(item.optString(\"tvg-country\", \"\"));\n        if (code.isEmpty()) {\n            String id = item.optString(\"tvg_id\", \"\");\n            java.util.regex.Matcher suffix = java.util.regex.Pattern.compile(\"\\\\.([A-Za-z]{2})$\").matcher(id);\n            if (suffix.find()) code = m3uCountryCode(suffix.group(1));\n        }\n        if (!code.isEmpty()) return m3uCountryFlag(code);\n"
+        assert s.count(old)==1, "Expected unique anchor: "+old
+        s=s.replace(old,new,1)
+        old="portraitColumns.addView(categories,new LinearLayout.LayoutParams(0,-1,2));"
+        new="portraitColumns.addView(categories,new LinearLayout.LayoutParams(0,-1,3));"
+        assert s.count(old)==1, "Expected unique anchor: "+old
+        s=s.replace(old,new,1)
+        old="portraitColumns.addView(scroll,new LinearLayout.LayoutParams(0,-1,3));"
+        new="portraitColumns.addView(scroll,new LinearLayout.LayoutParams(0,-1,4));"
+        assert s.count(old)==1, "Expected unique anchor: "+old
+        s=s.replace(old,new,1)
+        old="categoryItem.setMaxLines(2);"
+        new="categoryItem.setMaxLines(3);"
+        assert s.count(old)==1, "Expected unique anchor: "+old
+        s=s.replace(old,new,1)
+        p.write_text(s)
+        print("M3U country metadata preserved; portrait categories widened")
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
