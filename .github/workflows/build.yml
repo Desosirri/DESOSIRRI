@@ -4184,6 +4184,25 @@ jobs:
         p.write_text(s)
         print("M3U country metadata preserved; portrait categories widened")
         PY
+    - name: Apply US playlist fallback flags only to channels
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s=p.read_text()
+        start=s.index("    String m3uFlagFor(JSONObject item) {")
+        end=s.index("    void renderM3UEntries()",start)
+        part=s[start:end]
+        fallback='        return "\\uD83C\\uDF10";'
+        assert part.count(fallback)==1, "M3U globe fallback not found exactly once"
+        part=part.replace(fallback,'        return m3uCountryFlag("US");\n'+fallback,1)
+        s=s[:start]+part+s[end:]
+        old='TextView categoryItem = label(m3uFlagFor(new JSONObject(java.util.Collections.singletonMap("category_name", category))) + "  " + category,12);'
+        assert s.count(old)==1, "Portrait category flag expression not found"
+        s=s.replace(old,'TextView categoryItem = label(category,12);',1)
+        p.write_text(s)
+        print("US playlist fallback enabled for channels; category labels kept neutral")
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
