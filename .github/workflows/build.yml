@@ -4045,6 +4045,14 @@ jobs:
             if ("channel" in line.lower() or "m3uEntries" in line) and ("TextView" in line or "label(" in line or "optString" in line or "addView" in line):
                 print(f"ROW {i+1}: {line}")
         PY
+    - name: Inspect active M3U layout
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        lines=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java").read_text().splitlines()
+        for i in range(1850,2070):
+            print(f"{i+1}: {lines[i]}")
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
