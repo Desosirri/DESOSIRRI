@@ -4011,6 +4011,28 @@ jobs:
         p.write_text(s)
         print("M3U country flags added.")
         PY
+    - name: Apply flags to verified M3U rows
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s=p.read_text()
+        start=s.index("    void renderM3UEntries()")
+        end=s.index("    JSONArray playlists()",start)
+        part=s[start:end]
+        old='TextView channelText = label("▶  " + name + "\\n" + group, 13);'
+        new='''TextView channelText = label(name + "\\n" + group, 13);
+            TextView countryFlag = label(m3uFlagFor(item), 24);
+            countryFlag.setGravity(Gravity.CENTER);
+            row.addView(countryFlag, new LinearLayout.LayoutParams(dp(42), dp(44)));'''
+        assert part.count(old)==1, "Verified channel row not found"
+        part=part.replace(old,new)
+        needle='            channelText.setOnClickListener(v -> {'
+        assert part.count(needle)==1
+        part=part.replace(needle,'            countryFlag.setOnClickListener(v -> channelText.performClick());\n'+needle)
+        assert 'row.addView(countryFlag' in part
+        p.write_text(s[:start]+part+s[end:])
+        PY
     - name: Diagnose actual M3U channel rows
       run: |
         python3 - <<'PY'
