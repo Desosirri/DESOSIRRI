@@ -4053,6 +4053,15 @@ jobs:
         for i in range(1850,2070):
             print(f"{i+1}: {lines[i]}")
         PY
+    - name: Inspect exact M3U screen construction
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        s=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java").read_text()
+        a=s.index("    void showM3U()")
+        b=s.index("    void renderM3UEntries()",a)
+        print(s[a:b])
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
