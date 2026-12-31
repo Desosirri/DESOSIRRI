@@ -4463,6 +4463,50 @@ jobs:
         s = s.replace(old, new, 1)
         p.write_text(s)
         PY
+    - name: Add M3U recent history and interface polish
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p = Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s = p.read_text()
+        old = "    boolean m3uFavoritesOnly = false;"
+        new = "    boolean m3uFavoritesOnly = false;\n    boolean m3uRecentOnly = false;"
+        assert s.count(old) == 1, "M3U history anchor 0"
+        s = s.replace(old, new, 1)
+        old = "        root.addView(loadedHeader, match(dp(38)));"
+        new = "        Button recentM3U = btn(\"RECIENTES\");\n        recentM3U.setTextSize(10);\n        loadedHeader.addView(recentM3U, new LinearLayout.LayoutParams(-2, dp(36)));\n        recentM3U.setText(m3uRecentOnly ? \"RECIENTES ✓\" : \"RECIENTES\");\n        recentM3U.setOnClickListener(v -> { m3uRecentOnly = !m3uRecentOnly; recentM3U.setText(m3uRecentOnly ? \"RECIENTES ✓\" : \"RECIENTES\"); renderM3UEntries(); });\n        root.addView(loadedHeader, match(dp(38)));"
+        assert s.count(old) == 1, "M3U history anchor 1"
+        s = s.replace(old, new, 1)
+        old = "void renderM3UEntries() {"
+        new = "JSONArray recentM3U() {\n    try { return new JSONArray(getPreferences(0).getString(profileKey(\"m3u_recent\"), \"[]\")); }\n    catch (Exception e) { return new JSONArray(); }\n}\nvoid rememberM3U(String url) {\n    if (url == null || url.trim().isEmpty()) return;\n    JSONArray old = recentM3U();\n    JSONArray next = new JSONArray();\n    next.put(url);\n    for (int i=0; i<old.length() && next.length()<20; i++) {\n        String previous = old.optString(i, \"\");\n        if (!previous.isEmpty() && !previous.equals(url)) next.put(previous);\n    }\n    getPreferences(0).edit().putString(profileKey(\"m3u_recent\"), next.toString()).apply();\n}\nint recentM3URank(String url, JSONArray recent) {\n    for (int i=0; i<recent.length(); i++) if (url.equals(recent.optString(i))) return i;\n    return Integer.MAX_VALUE;\n}\nvoid renderM3UEntries() {"
+        assert s.count(old) == 1, "M3U history anchor 2"
+        s = s.replace(old, new, 1)
+        old = "        if (m3uAlphabetical) java.util.Collections.sort(orderedM3U, (a,b) -> a.optString(\"name\", \"\").compareToIgnoreCase(b.optString(\"name\", \"\")));"
+        new = "        JSONArray recent = recentM3U();\n        if (m3uRecentOnly && !m3uAlphabetical) java.util.Collections.sort(orderedM3U, (a,b) -> Integer.compare(recentM3URank(a.optString(\"direct_source\", \"\"), recent), recentM3URank(b.optString(\"direct_source\", \"\"), recent)));\n        if (m3uAlphabetical) java.util.Collections.sort(orderedM3U, (a,b) -> a.optString(\"name\", \"\").compareToIgnoreCase(b.optString(\"name\", \"\")));"
+        assert s.count(old) == 1, "M3U history anchor 3"
+        s = s.replace(old, new, 1)
+        old = "            if (m3uFavoritesOnly && !isFavorite(favoriteKey(\"m3u\", item.optString(\"direct_source\", \"\")))) continue;"
+        new = "            if (m3uFavoritesOnly && !isFavorite(favoriteKey(\"m3u\", item.optString(\"direct_source\", \"\")))) continue;\n            if (m3uRecentOnly && recentM3URank(item.optString(\"direct_source\", \"\"), recent) == Integer.MAX_VALUE) continue;"
+        assert s.count(old) == 2, "M3U history anchor 4"
+        s = s.replace(old, new, 2)
+        old = "            row.setBackground(outlined(0xff101a30, 0xff385b9a, 10));"
+        new = "            row.setBackground(outlined(0xff151c31, 0xff385b9a, 12));"
+        assert s.count(old) == 1, "M3U history anchor 5"
+        s = s.replace(old, new, 1)
+        old = "            lp.bottomMargin = dp(5);"
+        new = "            lp.bottomMargin = dp(6);"
+        assert s.count(old) == 1, "M3U history anchor 6"
+        s = s.replace(old, new, 1)
+        old = "                playUrl(streamUrl, selectedName);"
+        new = "                if (!streamUrl.trim().isEmpty()) rememberM3U(streamUrl);\n                playUrl(streamUrl, selectedName);"
+        assert s.count(old) == 1, "M3U history anchor 7"
+        s = s.replace(old, new, 1)
+        old = "            TextView empty = label(\"No se encontraron canales.\", 13);"
+        new = "            TextView empty = label(m3uRecentOnly ? \"No hay canales recientes para estos filtros.\" : \"No se encontraron canales.\", 13);"
+        assert s.count(old) == 1, "M3U history anchor 8"
+        s = s.replace(old, new, 1)
+        p.write_text(s)
+        PY
     - name: Export generated Java source for safe review
       uses: actions/upload-artifact@v4
       with:
