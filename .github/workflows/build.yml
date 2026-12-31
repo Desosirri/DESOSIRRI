@@ -4443,7 +4443,11 @@ jobs:
         s = s.replace(old, new, 1)
         old = "        for (JSONObject item : m3uEntries) {\n            if (blockAdultContent && isAdultContent(item)) continue;"
         new = "        java.util.ArrayList<JSONObject> orderedM3U = new java.util.ArrayList<>(m3uEntries);\n        if (m3uAlphabetical) java.util.Collections.sort(orderedM3U, (a,b) -> a.optString(\"name\", \"\").compareToIgnoreCase(b.optString(\"name\", \"\")));\n        for (JSONObject item : orderedM3U) {\n            if (blockAdultContent && isAdultContent(item)) continue;\n            if (m3uFavoritesOnly && !isFavorite(favoriteKey(\"m3u\", item.optString(\"direct_source\", \"\")))) continue;"
-        assert s.count(old) == 1, "Patch anchor missing: " + old[:90]
+        assert s.count(old) == 2, "M3U loops missing"
+        s = s.replace(old, new, 1)
+        old = '        for (JSONObject item : m3uEntries) {' + chr(10) + '            if (blockAdultContent && isAdultContent(item)) continue;'
+        new = '        for (JSONObject item : orderedM3U) {' + chr(10) + '            if (blockAdultContent && isAdultContent(item)) continue;' + chr(10) + '            if (m3uFavoritesOnly && !isFavorite(favoriteKey("m3u", item.optString("direct_source", "")))) continue;'
+        assert s.count(old) == 1, "Second M3U loop missing"
         s = s.replace(old, new, 1)
         old = "if (count != null) count.setText(\"Canales encontrados: \" + visibleM3U + \" / \" + m3uEntries.size());"
         new = "if (count != null) count.setText((m3uFavoritesOnly ? \"Favoritos: \" : \"Canales: \") + visibleM3U + \" / \" + m3uEntries.size());"
