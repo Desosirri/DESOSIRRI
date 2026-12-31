@@ -4489,7 +4489,6 @@ jobs:
         new = "            if (m3uFavoritesOnly && !isFavorite(favoriteKey(\"m3u\", item.optString(\"direct_source\", \"\")))) continue;\n            if (m3uRecentOnly && recentM3URank(item.optString(\"direct_source\", \"\"), recent) == Integer.MAX_VALUE) continue;"
         assert s.count(old) == 2, "M3U history anchor 4"
         s = s.replace(old, new, 2)
-        old = "            row.setBackground(outlined(0xff101a30, 0xff385b9a, 10));"
         new = "            row.setBackground(outlined(0xff151c31, 0xff385b9a, 12));"
         assert s.count(old) == 1, "M3U history anchor 5"
         s = s.replace(old, new, 1)
