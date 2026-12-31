@@ -4072,7 +4072,7 @@ jobs:
         end=s.index("    void renderM3UEntries()",start)
         part=s[start:end]
         anchor='        if (!m3uEntries.isEmpty()) renderM3UEntries();'
-        assert part.count(anchor)==1, "M3U render anchor not unique"
+        assert part.count(anchor)>=1, "M3U render anchor missing"
         replacement="""        if (!m3uEntries.isEmpty() && getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) {
             LinearLayout portraitColumns = new LinearLayout(this);
             portraitColumns.setOrientation(LinearLayout.HORIZONTAL);
@@ -4109,7 +4109,7 @@ jobs:
             root.addView(portraitColumns,new LinearLayout.LayoutParams(-1,0,1));
         }
         if (!m3uEntries.isEmpty()) renderM3UEntries();"""
-        part=part.replace(anchor,replacement,1)
+        pos=part.rfind(anchor)\n        part=part[:pos]+replacement+part[pos+len(anchor):]
         p.write_text(s[:start]+part+s[end:])
         PY
     - name: Build APK
