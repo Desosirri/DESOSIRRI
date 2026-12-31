@@ -4523,8 +4523,9 @@ jobs:
         ('void renderM3UEntries() {','JSONArray m3uRecentUrls() {\n    try { return new JSONArray(getPreferences(0).getString(profileKey("m3u_recent"), "[]")); } catch(Exception e) { return new JSONArray(); }\n}\nint recentIndex(JSONArray a, String url) {\n    if (url.isEmpty()) return a.length();\n    for(int i=0;i<a.length();i++) if(url.equals(a.optString(i))) return i;\n    return a.length();\n}\nvoid rememberM3UChannel(String url) {\n    if(url.isEmpty()) return;\n    JSONArray old=m3uRecentUrls(), next=new JSONArray();\n    next.put(url);\n    for(int i=0;i<old.length() && next.length()<30;i++) if(!url.equals(old.optString(i))) next.put(old.optString(i));\n    getPreferences(0).edit().putString(profileKey("m3u_recent"),next.toString()).apply();\n}\nvoid renderM3UEntries() {')
         ]
         for old,new in pairs:
-            assert s.count(old)==1, "Anchor missing: "+old[:90]
-            s=s.replace(old,new,1)
+            expected = 2 if "m3uFavoritesOnly &&" in old else 1
+            assert s.count(old)==expected, "Anchor missing: "+old[:90]
+            s=s.replace(old,new,expected)
         p.write_text(s)
         PY
     - name: Export generated Java source for safe review
