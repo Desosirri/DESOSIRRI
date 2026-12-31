@@ -4015,22 +4015,20 @@ jobs:
       run: |
         python3 - <<'PY'
         from pathlib import Path
+        import re
         p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
         s=p.read_text()
         start=s.index("    void renderM3UEntries()")
         end=s.index("    JSONArray playlists()",start)
         part=s[start:end]
-        old=r'TextView channelText = label("▶  " + name + "\\n" + group, 13);'
-        new='''TextView channelText = label(name + "\\n" + group, 13);
-            TextView countryFlag = label(m3uFlagFor(item), 24);
-            countryFlag.setGravity(Gravity.CENTER);
-            row.addView(countryFlag, new LinearLayout.LayoutParams(dp(42), dp(44)));'''
-        assert part.count(old)==1, "Verified channel row not found"
-        part=part.replace(old,new)
-        needle='            channelText.setOnClickListener(v -> {'
-        assert part.count(needle)==1
-        part=part.replace(needle,'            countryFlag.setOnClickListener(v -> channelText.performClick());\n'+needle)
-        assert 'row.addView(countryFlag' in part
+        pattern=r'(?m)^(\s*)TextView channelText = label\(([^\n]+),\s*13\);'
+        matches=list(re.finditer(pattern,part))
+        assert len(matches)==1, "Channel label candidates: "+repr([m.group(0) for m in matches])
+        m=matches[0]
+        indent,args=m.group(1),m.group(2)
+        args=args.replace('m3uFlagFor(item) + "  " + ', '')
+        replacement=indent+'TextView channelText = label('+args+', 13);'+indent+'TextView countryFlag = label(m3uFlagFor(item), 24);'+indent+'countryFlag.setGravity(Gravity.CENTER);'+indent+'row.addView(countryFlag, new LinearLayout.LayoutParams(dp(42), dp(44)));'+indent+'countryFlag.setOnClickListener(v -> channelText.performClick());'
+        part=part[:m.start()]+replacement+part[m.end():]
         p.write_text(s[:start]+part+s[end:])
         PY
     - name: Diagnose actual M3U channel rows
