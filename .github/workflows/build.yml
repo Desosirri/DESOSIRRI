@@ -4113,6 +4113,34 @@ jobs:
         part=part[:pos]+replacement.lstrip()+part[pos+len(anchor):]
         p.write_text(s[:start]+part+s[end:])
         PY
+    - name: Force visible M3U emoji flags and verify rows
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s=p.read_text()
+        old="TextView countryFlag = label(m3uFlagFor(item), 20);"
+        assert s.count(old)==1, "Expected exactly one active channel flag"
+        new="TextView countryFlag = new TextView(this); countryFlag.setTypeface(android.graphics.Typeface.DEFAULT); countryFlag.setTextSize(22); countryFlag.setText(m3uFlagFor(item)); countryFlag.setContentDescription(\"Bandera del canal\");"
+        s=s.replace(old,new,1)
+        start=s.index("    String m3uFlagFor(JSONObject item) {")
+        end=s.index("    void renderM3UEntries()",start)
+        part=s[start:end]
+        fallback='        return "\\uD83C\\uDF10";'
+        assert part.count(fallback)==1, "Flag fallback missing"
+        code='''        java.util.regex.Matcher codeMatcher = java.util.regex.Pattern.compile("(?i)(?:^|[^A-Z])(?:US|USA|DO|PR|MX|ES|CO|VE|AR|CL|PE|CA|CU|BR|EC|HN|GT|NI|PA|PY|UY|BO|GB|UK|FR|DE|IT|PT)(?:[^A-Z]|$)").matcher(n);
+        if (codeMatcher.find()) {
+            String code=codeMatcher.group().replaceAll("[^A-Za-z]","").toUpperCase(java.util.Locale.ROOT);
+            if (code.equals("USA")) code="US";
+            if (code.equals("UK")) code="GB";
+            return new String(Character.toChars(0x1F1E6+code.charAt(0)-'A')) + new String(Character.toChars(0x1F1E6+code.charAt(1)-'A'));
+        }
+'''
+        part=part.replace(fallback,code+fallback,1)
+        s=s[:start]+part+s[end:]
+        p.write_text(s)
+        print("Verified separate emoji TextView in active M3U channel renderer")
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
