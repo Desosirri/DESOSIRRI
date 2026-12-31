@@ -4184,6 +4184,38 @@ jobs:
         p.write_text(s)
         print("M3U country metadata preserved; portrait categories widened")
         PY
+    - name: Polish portrait M3U categories panel
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
+        s=p.read_text()
+        old='TextView categoryTitle = label("CATEGORÍAS",11);'
+        new='TextView categoryTitle = label("CATEGORÍAS",9);'
+        assert s.count(old)==1, "Category heading not found uniquely"
+        s=s.replace(old,new,1)
+        old='categories.addView(categoryTitle,match(dp(30)));'
+        new='categoryTitle.setMaxLines(2);\n            categoryTitle.setGravity(Gravity.CENTER);\n            categoryTitle.setPadding(dp(1),0,dp(1),0);\n            categories.addView(categoryTitle,match(dp(34)));'
+        assert s.count(old)==1, "Category heading layout not found uniquely"
+        s=s.replace(old,new,1)
+        old='TextView categoryItem = label(m3uFlagFor(new JSONObject(java.util.Collections.singletonMap("category_name", category))) + "  " + category,12);'
+        if s.count(old)==1:
+            s=s.replace(old,'TextView categoryItem = label(category,11);',1)
+        else:
+            old='TextView categoryItem = label(category,12);'
+            assert s.count(old)==1, "Category item label not found uniquely"
+            s=s.replace(old,'TextView categoryItem = label(category,11);',1)
+        old='categoryItem.setMaxLines(3);'
+        new='categoryItem.setMaxLines(2);\n                categoryItem.setEllipsize(android.text.TextUtils.TruncateAt.END);\n                categoryItem.setGravity(Gravity.CENTER_VERTICAL);\n                categoryItem.setPadding(dp(3),0,dp(2),0);'
+        assert s.count(old)==1, "Category item formatting anchor missing"
+        s=s.replace(old,new,1)
+        old='portraitColumns.addView(categories,new LinearLayout.LayoutParams(0,-1,3));'
+        new='portraitColumns.addView(categories,new LinearLayout.LayoutParams(0,-1,4));'
+        assert s.count(old)==1, "Category column width anchor missing"
+        s=s.replace(old,new,1)
+        p.write_text(s)
+        print("Portrait M3U categories widened and labels cleaned.")
+        PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
