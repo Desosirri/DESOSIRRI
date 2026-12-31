@@ -4149,7 +4149,8 @@ jobs:
         PY
     - name: Preserve M3U country metadata and improve portrait layout
       run: |
-        from pathlib import Path
+        python3 - <<'PY'
+        from pathlib/ import Path
         p=Path("app/src/main/java/com/desosirri/iptv/MainActivity.java")
         s=p.read_text()
         old="        String tvgId = \"\";"
@@ -4182,6 +4183,7 @@ jobs:
         s=s.replace(old,new,1)
         p.write_text(s)
         print("M3U country metadata preserved; portrait categories widened")
+      PY
     - name: Build APK
       run: gradle --no-daemon assembleDebug
     - name: Verify APK
